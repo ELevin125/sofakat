@@ -15,7 +15,7 @@ The mockup is 1920 x 1080 px. Android TV normally lays out a 1080p UI at 960 x 5
 | Date | Centred under the clock, 30 below it | Day indicator by default, with week and month as options. See below |
 | Status pill | Right 96, top 68, height 60 | Wi-Fi and Bluetooth. Radius 30. The Wi-Fi icon is focusable and opens Android's network settings |
 | Weather | Left 1424, top 392, 400 x 188 | Radius 48. Temperature 88 px bold, two 25 px lines, icon on a 132 px scallop |
-| Now playing | Left 1424, top 600, 400 x 270 | Radius 48. 92 px art with radius 28, title 30 px bold, artist 25 px, wavy progress, three controls |
+| Now playing | Left 1424, top 600, 400 x 270 | Radius 48. 92 px art with radius 28, title 30 px bold, artist 25 px, wavy progress, three controls. YouTube adds Stop, set apart at the right end after a 3 x 40 px divider at 30%, with its icon at 70% until focused. Then all three small buttons are 80 px wide, with 8 px between buttons, and the row reaches 12 px into the card's padding on each side to fit. The art is always the cassette on `tertiary`. The album cover, when there is one, fills the card behind everything, turned grey then painted from `secondaryContainer` (darkest) to 18% of the way to `onSecondaryContainer` (lightest) |
 | Dock | Centred, bottom 54, height 136 | Radius 68, side padding 22, gap 18 |
 
 If a widget is off or has nothing to show, leave its space empty. Don't move the others.
@@ -41,7 +41,7 @@ If a widget is off or has nothing to show, leave its space empty. Don't move the
 
 **Wallpaper & style.** Now a page of Full settings rather than its own dock button. Panel 860 wide, left 480, bottom 54, radius 72. Two wallpaper thumbnails, four colour options and a toggle per widget. Changes apply immediately behind the panel.
 
-**Full settings (not drawn yet).** Same panel style. Contents: wallpaper, colour, widgets on/off, date style (day, week or month), weather location (found automatically if the box allows, or searched by town name), dock apps and order, hidden apps, check for updates, and a last row that opens Android's settings.
+**Full settings (not drawn yet).** Same panel style. Contents: wallpaper, colour, widgets on/off, date style (day, week or month), weather location (found automatically if the box allows, or searched by town name), dock apps and order, hidden apps, apps that keep playing behind Home (YouTube Music, Spotify and YouTube by default, any app can be added), the album cover behind the now-playing card (on by default), check for updates, and a last row that opens Android's settings.
 
 **Music playing.** After about a minute without input while music plays, hide the dock, weather and small music card. Show a larger card: right 96, bottom 72, 780 x 248, radius 64, 192 px scalloped art, title 50 px, artist 32 px. Clock, date and wallpaper stay. Any button brings the home screen back and does nothing else.
 
@@ -69,7 +69,7 @@ Google Sans Flex, in `assets/fonts` (Latin characters, weights 1 to 1000, OFL li
 ## Shapes and motion
 
 - **Scallop:** nine lobes. In a 100-unit box centred on zero, radius = 45 + 3.6 x cos(9 x angle). Used for weather, play button and large album art.
-- **Wavy progress:** 6 px stroke, amplitude 6 px, wavelength about 35 px. Remaining time is a straight line at 30% opacity. It goes flat when paused. Newer Material 3 versions include a wavy progress indicator, so check before drawing one.
+- **Wavy progress:** 6 px stroke, amplitude 6 px, wavelength about 35 px. The wave travels while playing and goes flat when paused. A 28 px tall playhead marks the position, with a small gap on each side. The bar can be selected: the playhead shrinks into a 20 px knob, the gaps either side widen to clear it, and Left and Right jump 10 seconds. Remaining time is a straight line at 30% opacity. Newer Material 3 versions include a wavy progress indicator, so check before drawing one.
 - **Focus changes:** width and corner radius over 260 ms, colour and scale over 220 ms. Never move the layout around a focused item apart from the dock pill.
 - **Respect Android's "remove animations" setting.**
 

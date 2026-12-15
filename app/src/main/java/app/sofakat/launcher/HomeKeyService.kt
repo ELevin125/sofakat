@@ -6,6 +6,8 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import app.sofakat.launcher.media.BackgroundPlay
+import app.sofakat.launcher.media.MediaSessions
 
 /**
  * Makes Home open Sofakat instead of Google TV's home screen.
@@ -14,12 +16,20 @@ import android.view.accessibility.AccessibilityEvent
  * Android starts it by itself whenever it's enabled, including after a restart.
  * Google's launcher stays installed and untouched: if this service is off, or opening
  * our screen fails, Home goes through to Google TV as usual.
+ *
+ * While music plays, Home shows [MusicOverlay] over it instead, so it keeps playing.
+ * Apps on this box stop when they leave the screen. [BackgroundPlay] says which apps count.
  */
 class HomeKeyService : AccessibilityService() {
+    private lateinit var overlay: MusicOverlay
     private var homeHandled = false
     private var lastOpened = 0L
+    /** The package of the window in front, ours included. */
+    private var frontPackage: String? = null
 
     override fun onServiceConnected() {
+        overlay = MusicOverlay(this)
+        MediaSessions.start(this)
         // Shortly after the box starts, show our home instead of Google's.
         if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) openHome("start-up")
     }
@@ -27,22 +37,47 @@ class HomeKeyService : AccessibilityService() {
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode != KeyEvent.KEYCODE_HOME) return false
         // Decide on the press; the release gets the same answer.
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) homeHandled = openHome("Home key")
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) homeHandled = onHome()
         return homeHandled
     }
 
-    /**
-     * Some apps send you "home" without the Home key (an exit button, for example),
-     * which opens Google TV's home. When that appears, show ours on top.
-     */
+    private fun onHome(): Boolean {
+        if (overlay.isShowing) {
+            overlay.reset()
+            return true
+        }
+        if (BackgroundPlay.showOverlay(MediaSessions.playback.value) && frontPackage != packageName) {
+            try {
+                overlay.show(frontPackage)
+                return true
+            } catch (e: Exception) {
+                // Fall back to the normal home screen; the music stops, but Home still works.
+                Log.w("Sofakat", "Couldn't show the overlay", e)
+            }
+        }
+        return openHome("Home key")
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        if (event.packageName == GOOGLE_HOME_PACKAGE && event.className == GOOGLE_HOME_ACTIVITY) {
+        val pkg = event.packageName?.toString() ?: return
+        // Our own overlay sends these too. Only our home activity counts as us being in front.
+        if (pkg != packageName || event.className == HomeActivity::class.java.name) frontPackage = pkg
+        overlay.onWindowAppeared(pkg)
+        // Some apps send you "home" without the Home key (an exit button, for example),
+        // which opens Google TV's home. When that appears, show ours on top.
+        if (pkg == GOOGLE_HOME_PACKAGE && event.className == GOOGLE_HOME_ACTIVITY) {
+            overlay.hide("Google TV home appeared")
             openHome("Google TV home appeared")
         }
     }
 
     override fun onInterrupt() = Unit
+
+    override fun onDestroy() {
+        if (::overlay.isInitialized) overlay.hide("service stopped")
+        super.onDestroy()
+    }
 
     private fun openHome(reason: String): Boolean {
         val now = SystemClock.elapsedRealtime()

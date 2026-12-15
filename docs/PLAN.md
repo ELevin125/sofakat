@@ -62,7 +62,7 @@ One plain screen that logs what happens. It answers these questions:
 | 4 | Can we read and control the song? | Title and artist show; play, pause and skip work | **Pass.** Title, artist, album, duration and art all come through. On every skip YouTube drops its session for about 0.6 s and first sends a blank title, so the card must hold the last song briefly (see below) |
 | 5 | Can we open another app from our screen? | Crunchyroll opens and our screen goes away | **Pass**, with two catches: YouTube shows for about 2 s while Crunchyroll starts, and Back from later apps returns to earlier ones. See findings |
 | 6 | Is it smooth? | Focus movement looks smooth with a video playing underneath | **Pass** with a solid background. A see-through background lags, so stay opaque as designed |
-| 7 | Does it come back after a restart? | Service is running and Home works without opening the app | |
+| 7 | Does it come back after a restart? | Service is running and Home works without opening the app | Pass, tested with the launcher's own service: Sofakat opened by itself after a restart and Home worked |
 | 8 | Which settings pages can we open? | Try main, network, Bluetooth, display and sound | Main and network open as expected. Display opens Xiaomi's picture side panel. Sound opens Display & Sound. Bluetooth has no standard page here (`BLUETOOTH_SETTINGS` isn't handled) |
 | 9 | Can the box tell us where it is? | A location provider is on and gives a last-known location, for the weather | **Pass.** Location is on, with network and fused providers. A fresh network fix came back at once, accurate to 2 km: fine for weather |
 
@@ -120,9 +120,13 @@ adb shell settings put secure enabled_accessibility_services com.spocky.projengm
 ### Findings
 
 - **Use the release build on the box.** The debug build drew a frame in 32 ms on average and a third of frames were late. The release build takes 13 ms, with 4% late in the dock and none in All apps. Build it with `./gradlew :app:assembleRelease`. It's signed with the debug key until Phase 5.
-- **Force-stopping the launcher switches its Home service off,** and clears the accessibility setting. Installing an update doesn't. Never use `am force-stop` on it; if it happens, run the command above again.
+- **Force-stopping the launcher switches its Home service off,** and clears the accessibility setting. Installing an update doesn't. With the permission from INSTALL.md step 4, Sofakat switches it back on within about two seconds: Android restarts the notification listener straight away, and the listener repairs it.
 - **Compose scrolls differently on TV.** By default it keeps the focused item 30% down a list, which cut rows in half in All apps. All apps now scrolls just far enough to show the focused row.
 - **Left and Right stop at the ends of the dock.** Without that, Right from Settings jumped to the Wi-Fi icon in the corner.
+- **YouTube Music on TV is a thin wrapper around YouTube.** Opening it starts YouTube's own activity with a link, so its window and media session both carry YouTube's package name. So the card shows Stop for both. Sofakat remembers which of the two was last opened from home, so that tapping the one that's playing doesn't restart it.
+- **Skips can take 2 seconds on the remote,** longer than Phase 1's 0.6 s, so the card holds the last song for 3 seconds, counted from when the player goes quiet.
+- **A new app's window appears before it has drawn.** Closing the overlay at that moment flashed the app underneath, so it closes 0.4 s later.
+- **YouTube and YouTube Music stop when they leave the screen,** and end their media session a few seconds later, so the now-playing card can't resume them. That's why Home shows the music overlay while they play (Phase 4, pulled forward).
 - **None of the four dock apps ships a themed icon.** Checked every icon and banner in YouTube, YouTube Music, Crunchyroll, Prime Video, Netflix, Play Store and TV Settings, and TV Settings' overlays. Only Prime Video has an adaptive icon, with no monochrome layer, but its foreground is a plain white logo, which now stands in for one.
 
 ## Phase 3: widgets and screens
@@ -134,6 +138,8 @@ Weather can use Open-Meteo: no key, free for non-commercial use, and it asks for
 The location is picked in settings, never hardcoded. Use the box's own location if Phase 1 question 9 shows one is available. Otherwise search by town name with Open-Meteo's geocoding API, which is also keyless.
 
 ## Phase 4: music mode
+
+**Started early, on the `widgets` branch:** Home while YouTube Music, Spotify or YouTube plays now shows the home screen as an overlay (DECISIONS.md). Still to do: the idle music screen, and testing the overlay with the real remote.
 
 Home press while music plays shows the overlay instead of switching apps. Add the idle music screen. Opening any other app closes the overlay, and the music stops, which is expected.
 

@@ -23,6 +23,10 @@
 | An app's own themed icon wins over ours | Ours only fill in for apps without one. In December 2026 none of the four dock apps had one. |
 | App icons are the real logos in one colour | Emil's call: the placeholder symbols were hard to recognise. Taken from Simple Icons (CC0). It has no Amazon logos, so Prime Video's comes from the single-colour foreground of its own icon. |
 | Install release builds on the box, not debug builds | Compose runs about 2.5 times slower in a debug build, which looked like lag. |
+| Home over music shows the overlay only for YouTube Music, Spotify and YouTube | Apps on the box stop when they leave the screen, so the overlay keeps them playing. For films and series that makes no sense, so Prime Video, Netflix and the rest get the normal home screen. These three are defaults: settings will let you add others, such as VLC for podcasts. YouTube is a compromise, since it's often music videos: over YouTube the card adds a Stop button, which pauses it and goes to the normal home screen. YouTube Music plays under YouTube's name, so it gets Stop too. |
+| The now-playing card shows the cassette, with the album cover tinted behind the card | Emil's pick from the mockups (cassette, tape deck, record and tinted cover). Real covers bring their own colours and clashed. Tinted in two close palette colours they stay recognisable, keep the text readable without blur, and match the screen. It can be turned off in settings. |
+| Stop sits apart from Previous, Play and Next | It ends playback and leaves the overlay, unlike the others, so it shouldn't be one stray press of Right away. |
+| Sofakat repairs its own Home service when it can | Force-closing it switches the service off. With WRITE_SECURE_SETTINGS, granted once over adb, it switches itself back on. Optional, see INSTALL.md. |
 | Weather location is chosen in settings, never hardcoded | Find it automatically if the box can give a location (Phase 1 checks this), otherwise search for a town by name. Either way it can be changed. |
 
 ## Rejected
@@ -38,4 +42,3 @@
 ## Open questions for Emil
 
 1. Public or private GitHub repo? A public repo makes the updater simpler, because it needs no access token on the box.
-2. Pressing Home while an ordinary YouTube video plays: show the overlay (the video's sound carries on underneath) or leave the app as usual? Decide after Phase 1.

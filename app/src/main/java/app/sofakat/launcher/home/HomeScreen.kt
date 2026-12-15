@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import app.sofakat.launcher.R
 import app.sofakat.launcher.apps.DockApp
 import app.sofakat.launcher.apps.InstalledApp
+import app.sofakat.launcher.media.Playback
 import app.sofakat.launcher.theme.Label
 import app.sofakat.launcher.theme.LocalPalette
 import app.sofakat.launcher.theme.color
@@ -66,6 +67,12 @@ interface HomeActions {
     fun closeAllApps()
     fun openSettings()
     fun openNetworkSettings()
+    fun playPause()
+    fun nextTrack()
+    fun previousTrack()
+    fun seekBy(deltaMs: Long)
+    /** Pauses a video left playing behind the overlay and goes to the normal home screen. */
+    fun stopPlayback()
 }
 
 /** Where focus should go: a dock app's package or [ALL_APPS]. A new [key] applies it again. */
@@ -81,9 +88,11 @@ fun HomeScreen(
     allApps: List<InstalledApp>,
     allAppsOpen: Boolean,
     focus: FocusTarget,
+    playback: Playback?,
     actions: HomeActions,
 ) {
     val palette = LocalPalette.current
+    val shownPlayback = rememberShownPlayback(playback)
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (wallpaper != null) {
             Image(wallpaper, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -100,6 +109,14 @@ fun HomeScreen(
         } else {
             // Weather and now playing (Phase 3) will sit on the right; their space stays empty until then.
             ClockAndDate(refreshKey = focus.key, modifier = Modifier.padding(start = 48.dp, top = 34.dp))
+            // Nothing playing leaves the space empty (DESIGN.md).
+            if (shownPlayback != null) {
+                NowPlayingCard(
+                    playback = shownPlayback,
+                    actions = actions,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 300.dp, end = 48.dp),
+                )
+            }
             Dock(
                 apps = dockApps,
                 focus = focus,

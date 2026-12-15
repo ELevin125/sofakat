@@ -9,77 +9,39 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import app.sofakat.launcher.apps.Apps
-import app.sofakat.launcher.apps.InstalledApp
 import app.sofakat.launcher.home.ALL_APPS
 import app.sofakat.launcher.home.FocusTarget
 import app.sofakat.launcher.home.HomeActions
-import app.sofakat.launcher.home.HomeScreen
-import app.sofakat.launcher.home.Wallpapers
-import app.sofakat.launcher.theme.Palettes
-import app.sofakat.launcher.theme.SofakatTheme
-import app.sofakat.launcher.theme.googleSansFlex
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import app.sofakat.launcher.home.HomeContent
+import app.sofakat.launcher.media.MediaSessions
 
 /**
  * The home screen as a normal full-screen app. The key service brings it to the front
- * when Home is pressed. It's "singleTask", so there's only ever one, and apps opened
- * from it stack on top: Back from an app comes back here.
+ * when Home is pressed and nothing is playing. It's "singleTask", so there's only ever one,
+ * and apps opened from it stack on top: Back from an app comes back here.
  */
 class HomeActivity : ComponentActivity(), HomeActions {
-    private val prefs by lazy { getSharedPreferences("sofakat", MODE_PRIVATE) }
-
     // Compose redraws whatever reads these when they change.
     private var allAppsOpen by mutableStateOf(false)
-    private var focusTarget by mutableStateOf(FocusTarget(Apps.FIRST_FOCUS, 0))
+    private var focusTarget by mutableStateOf(FocusTarget("", 0))
     private var refreshKey by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Wallpaper and colour choice arrive with settings in Phase 3.
-        val wallpaperName = Wallpapers.DUSK_COAST
-        val palette = Palettes.parse(assets.open("palettes.json").bufferedReader().use { it.readText() })
-            .getValue(wallpaperName)
-            .pick(null)
-        val fonts = googleSansFlex(assets)
-
         setContent {
-            val wallpaper by produceState<ImageBitmap?>(null) {
-                value = withContext(Dispatchers.IO) {
-                    Wallpapers.load(this@HomeActivity, wallpaperName)?.asImageBitmap()
-                }
-            }
-            // Reloaded each time home comes back, in case apps were installed or removed.
-            val allApps by produceState(emptyList<InstalledApp>(), refreshKey) {
-                value = withContext(Dispatchers.Default) { Apps.installed(this@HomeActivity) }
-            }
-            val dockApps by produceState(Apps.dock, refreshKey) {
-                value = withContext(Dispatchers.Default) { Apps.installedDock(this@HomeActivity) }
-            }
-
             // Back closes All apps. On the home screen itself it does nothing, like any launcher.
             BackHandler { if (allAppsOpen) closeAllApps() }
-
-            SofakatTheme(palette, fonts) {
-                HomeScreen(
-                    wallpaper = wallpaper,
-                    dockApps = dockApps,
-                    allApps = allApps,
-                    allAppsOpen = allAppsOpen,
-                    focus = focusTarget,
-                    actions = this,
-                )
-            }
+            HomeContent(refreshKey, allAppsOpen, focusTarget, this)
         }
     }
 
     override fun onResume() {
         super.onResume()
+        SelfRepair.ensureHomeServiceOn(this)
+        // Usually started by MediaListener already; this covers access being switched on later.
+        MediaSessions.start(this)
         refreshKey++
         focusLastApp()
     }
@@ -92,15 +54,11 @@ class HomeActivity : ComponentActivity(), HomeActions {
     }
 
     private fun focusLastApp() {
-        val last = prefs.getString(KEY_LAST_APP, null) ?: Apps.FIRST_FOCUS
-        focusTarget = FocusTarget(last, focusTarget.key + 1)
+        focusTarget = FocusTarget(Apps.lastDockApp(this), focusTarget.key + 1)
     }
 
     override fun launch(packageName: String) {
-        if (Apps.dock.any { it.packageName == packageName }) {
-            prefs.edit().putString(KEY_LAST_APP, packageName).apply()
-        }
-        Apps.launch(this, packageName)
+        Apps.launchFromHome(this, packageName)
     }
 
     override fun openAllApps() {
@@ -121,7 +79,19 @@ class HomeActivity : ComponentActivity(), HomeActions {
         Apps.start(this, Intent(Settings.ACTION_WIFI_SETTINGS))
     }
 
-    private companion object {
-        const val KEY_LAST_APP = "lastDockApp"
+    override fun playPause() = MediaSessions.playPause()
+
+    override fun nextTrack() {
+        MediaSessions.next()
+    }
+
+    override fun previousTrack() {
+        MediaSessions.previous()
+    }
+
+    override fun seekBy(deltaMs: Long) = MediaSessions.seekBy(deltaMs)
+
+    override fun stopPlayback() {
+        MediaSessions.pause()
     }
 }
