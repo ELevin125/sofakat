@@ -120,7 +120,7 @@ adb shell settings put secure enabled_accessibility_services com.spocky.projengm
 ### Findings
 
 - **Use the release build on the box.** The debug build drew a frame in 32 ms on average and a third of frames were late. The release build takes 13 ms, with 4% late in the dock and none in All apps. Build it with `./gradlew :app:assembleRelease`. It's signed with the debug key until Phase 5.
-- **Force-stopping the launcher switches its Home service off,** and clears the accessibility setting. Installing an update doesn't. With the permission from INSTALL.md step 5, Sofakat switches it back on within about two seconds: Android restarts the notification listener straight away, and the listener repairs it.
+- **Force-stopping the launcher switches its Home service off,** and clears the accessibility setting. Installing an update doesn't. With the permission from INSTALL.md step 6, Sofakat switches it back on within about two seconds: Android restarts the notification listener straight away, and the listener repairs it.
 - **Compose scrolls differently on TV.** By default it keeps the focused item 30% down a list, which cut rows in half in All apps. All apps now scrolls just far enough to show the focused row.
 - **Left and Right stop at the ends of the dock.** Without that, Right from Settings jumped to the Wi-Fi icon in the corner.
 - **YouTube Music on TV is a thin wrapper around YouTube.** Opening it starts YouTube's own activity with a link, so its window and media session both carry YouTube's package name. So the card shows Stop for both, and while YouTube plays, picking either app from the overlay just goes back to it. Opening YouTube Music again would send YouTube a new link and reload it, stopping the music.
@@ -131,7 +131,7 @@ adb shell settings put secure enabled_accessibility_services com.spocky.projengm
 
 ## Phase 3: widgets and screens
 
-Weather, now playing, Wallpaper & style, then the full settings screen. All apps was done in Phase 2. Settings includes choosing the dock's apps and their order, so the dock must show any app's icon, not just ours. Then tinted icons (see DESIGN.md "Icons"). First-run setup walks through the accessibility and notification permissions, with a check that each is really on.
+Weather, now playing, Wallpaper & style, then the full settings screen. **On the `settings` branch:** the settings panel, Wallpaper & style with custom wallpapers from the box, and the week and month dates are built. Still to come: dock apps, the weather town search, the keep-playing apps, the cover toggle and an About row with Open-Meteo's credit. All apps was done in Phase 2. Settings includes choosing the dock's apps and their order, so the dock must show any app's icon, not just ours. Then tinted icons (see DESIGN.md "Icons"). First-run setup walks through the accessibility and notification permissions, with a check that each is really on.
 
 **Weather is built, on the `widgets` branch.** It uses Open-Meteo: no key, free for non-commercial use. It fetches every 30 minutes for the box's network location, rounded to 2 decimals, and saves the last reading. A reading older than 3 hours hides the card. The location permission is asked once, on first launch. The town's name comes from Android's geocoder, asked again only when the rounded position changes. Still to do: Open-Meteo asks for attribution, which goes in settings' About line, and a town search for when location is off.
 

@@ -3,6 +3,7 @@ package app.sofakat.launcher.home
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -50,6 +52,11 @@ import app.sofakat.launcher.R
 import app.sofakat.launcher.apps.DockApp
 import app.sofakat.launcher.apps.InstalledApp
 import app.sofakat.launcher.media.Playback
+import app.sofakat.launcher.settings.Choices
+import app.sofakat.launcher.settings.DateStyle
+import app.sofakat.launcher.settings.SettingsNav
+import app.sofakat.launcher.settings.SettingsPanel
+import app.sofakat.launcher.theme.Palette
 import app.sofakat.launcher.weather.Weather
 import app.sofakat.launcher.theme.Label
 import app.sofakat.launcher.theme.LocalPalette
@@ -71,7 +78,11 @@ interface HomeActions {
     fun launch(packageName: String)
     fun openAllApps()
     fun closeAllApps()
+    /** Opens our settings panel. */
     fun openSettings()
+    fun openAndroidSettings()
+    /** Asks for the pictures on the box, for custom wallpapers. */
+    fun requestPhotoAccess()
     fun openNetworkSettings()
     fun playPause()
     fun nextTrack()
@@ -85,6 +96,7 @@ interface HomeActions {
 data class FocusTarget(val target: String, val key: Int)
 
 const val ALL_APPS = "sofakat:all-apps"
+const val SETTINGS = "sofakat:settings"
 
 /** The whole home screen. Knows nothing about activities or windows, so the overlay can reuse it. */
 @Composable
@@ -93,6 +105,10 @@ fun HomeScreen(
     dockApps: List<DockApp>,
     allApps: List<InstalledApp>,
     allAppsOpen: Boolean,
+    settings: SettingsNav,
+    choices: Choices,
+    colourOptions: List<Palette>,
+    wallpapers: List<String>,
     focus: FocusTarget,
     playback: Playback?,
     weather: Weather?,
@@ -102,8 +118,10 @@ fun HomeScreen(
     val shownPlayback = rememberShownPlayback(playback)
     val shownWeather = rememberShowableWeather(weather)
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (wallpaper != null) {
-            Image(wallpaper, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Crossfade(wallpaper, animationSpec = tween(400), label = "wallpaper") { shown ->
+            if (shown != null) {
+                Image(shown, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
         }
 
         if (allAppsOpen) {
@@ -115,7 +133,12 @@ fun HomeScreen(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(start = 48.dp, end = 48.dp, bottom = 27.dp),
             )
         } else {
-            ClockAndDate(refreshKey = focus.key, modifier = Modifier.padding(start = 48.dp, top = 34.dp))
+            ClockAndDate(
+                refreshKey = focus.key,
+                showClock = choices.clock,
+                date = choices.date,
+                modifier = Modifier.padding(start = 48.dp, top = 34.dp),
+            )
             // Weather is anchored just above the dock and music appears above it, so neither
             // moves when the other comes or goes (DESIGN.md). An empty one leaves its space empty.
             AnimatedVisibility(
@@ -138,12 +161,24 @@ fun HomeScreen(
             ) {
                 lastShown?.let { NowPlayingCard(playback = it, actions = actions) }
             }
-            Dock(
-                apps = dockApps,
-                focus = focus,
-                actions = actions,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 27.dp),
-            )
+            // Settings take the dock's place, as in the Wallpaper & style screenshot.
+            if (settings.isOpen) {
+                SettingsPanel(
+                    nav = settings,
+                    choices = choices,
+                    colourOptions = colourOptions,
+                    wallpapers = wallpapers,
+                    actions = actions,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 240.dp, bottom = 27.dp),
+                )
+            } else {
+                Dock(
+                    apps = dockApps,
+                    focus = focus,
+                    actions = actions,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 27.dp),
+                )
+            }
         }
 
         StatusPill(
@@ -168,7 +203,7 @@ private fun rememberNow(refreshKey: Any): LocalDateTime {
 }
 
 @Composable
-private fun ClockAndDate(refreshKey: Any, modifier: Modifier) {
+private fun ClockAndDate(refreshKey: Any, showClock: Boolean, date: DateStyle, modifier: Modifier) {
     val palette = LocalPalette.current
     val now = rememberNow(refreshKey)
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
@@ -183,7 +218,8 @@ private fun ClockAndDate(refreshKey: Any, modifier: Modifier) {
         Label(
             text = "$hour\n%02d".format(now.minute),
             size = 124.sp,
-            modifier = Modifier.trimVertical(0.21f),
+            // Off keeps the clock's space, so the date stays where it was (DESIGN.md).
+            modifier = Modifier.trimVertical(0.21f).alpha(if (showClock) 1f else 0f),
             color = palette.onPrimaryContainer.color,
             weight = 800,
             style = TextStyle(
@@ -193,7 +229,12 @@ private fun ClockAndDate(refreshKey: Any, modifier: Modifier) {
                 lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
             ),
         )
-        DayPill(now.toLocalDate())
+        when (date) {
+            DateStyle.DAY -> DayPill(now.toLocalDate())
+            DateStyle.WEEK -> WeekStrip(now.toLocalDate())
+            DateStyle.MONTH -> MonthGrid(now.toLocalDate())
+            DateStyle.OFF -> Unit
+        }
     }
 }
 

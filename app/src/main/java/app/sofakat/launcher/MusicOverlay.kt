@@ -27,6 +27,8 @@ import app.sofakat.launcher.home.ALL_APPS
 import app.sofakat.launcher.home.FocusTarget
 import app.sofakat.launcher.home.HomeActions
 import app.sofakat.launcher.home.HomeContent
+import app.sofakat.launcher.home.SETTINGS
+import app.sofakat.launcher.settings.SettingsNav
 import app.sofakat.launcher.media.BackgroundPlay
 import app.sofakat.launcher.media.MediaSessions
 
@@ -48,6 +50,7 @@ class MusicOverlay(private val context: Context) : HomeActions {
     private var allAppsOpen by mutableStateOf(false)
     private var focusTarget by mutableStateOf(FocusTarget("", 0))
     private var refreshKey by mutableIntStateOf(0)
+    private val settings = SettingsNav()
 
     /** The app that was playing underneath when we opened. */
     private var underneath: String? = null
@@ -62,19 +65,24 @@ class MusicOverlay(private val context: Context) : HomeActions {
         underneath = appUnderneath
         waitingFor = null
         allAppsOpen = false
+        settings.close()
         refreshKey++
         focusTarget = FocusTarget(Apps.lastDockApp(context), focusTarget.key + 1)
 
         val lifecycleOwner = OverlayOwner().also { it.start() }
         val compose = ComposeView(context).apply {
-            setContent { HomeContent(refreshKey, allAppsOpen, focusTarget, this@MusicOverlay) }
+            setContent { HomeContent(refreshKey, allAppsOpen, settings, focusTarget, this@MusicOverlay) }
         }
         // A window outside an activity has no Back handling, so catch Back here.
         val frame = object : FrameLayout(context) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                 if (event.keyCode == KeyEvent.KEYCODE_BACK) {
                     if (event.action == KeyEvent.ACTION_UP) {
-                        if (allAppsOpen) closeAllApps() else hide("Back")
+                        when {
+                            settings.back() -> Unit
+                            allAppsOpen -> closeAllApps()
+                            else -> hide("Back")
+                        }
                     }
                     return true
                 }
@@ -112,6 +120,7 @@ class MusicOverlay(private val context: Context) : HomeActions {
     /** Home pressed while we're up: back to the plain home screen. */
     fun reset() {
         allAppsOpen = false
+        settings.close()
         focusTarget = FocusTarget(Apps.lastDockApp(context), focusTarget.key + 1)
     }
 
@@ -154,7 +163,17 @@ class MusicOverlay(private val context: Context) : HomeActions {
         focusTarget = FocusTarget(ALL_APPS, focusTarget.key + 1)
     }
 
-    override fun openSettings() = openThenClose { Apps.start(context, Intent(Settings.ACTION_SETTINGS)) }
+    override fun openSettings() {
+        settings.open()
+        focusTarget = FocusTarget(SETTINGS, focusTarget.key + 1)
+    }
+
+    /** An overlay can't show Android's permission dialog, so this opens Sofakat's permissions page. */
+    override fun requestPhotoAccess() = openThenClose {
+        Apps.start(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)))
+    }
+
+    override fun openAndroidSettings() = openThenClose { Apps.start(context, Intent(Settings.ACTION_SETTINGS)) }
 
     override fun openNetworkSettings() = openThenClose { Apps.start(context, Intent(Settings.ACTION_WIFI_SETTINGS)) }
 

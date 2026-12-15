@@ -26,7 +26,11 @@ The first time Sofakat opens, Android asks whether it may use the TV's location.
 
 If you said no, it won't ask again. Allow it later in Settings → Apps → Sofakat → Permissions → Location. Without it the weather card stays empty.
 
-## 5. Optional: let Sofakat repair itself
+## 5. Your own wallpapers
+
+Send a picture to the TV (LocalSend works well) or plug in a USB stick with pictures on it. Then Settings → Wallpaper & style → From this box. The first time, Android asks whether Sofakat may see the pictures on the box: choose Allow.
+
+## 6. Optional: let Sofakat repair itself
 
 If Sofakat is force-closed, Android switches its Home service off, and Home goes to Google TV until step 2 is done again. With this permission Sofakat switches it back on by itself within a few seconds.
 

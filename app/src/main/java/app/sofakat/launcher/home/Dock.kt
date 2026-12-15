@@ -52,10 +52,12 @@ fun Dock(apps: List<DockApp>, focus: FocusTarget, actions: HomeActions, modifier
     val packages = apps.map { it.packageName }
     val requesters = remember(packages) { packages.associateWith { FocusRequester() } }
     val allAppsRequester = remember { FocusRequester() }
+    val settingsRequester = remember { FocusRequester() }
 
     LaunchedEffect(focus, packages) {
         val requester = when (focus.target) {
             ALL_APPS -> allAppsRequester
+            SETTINGS -> settingsRequester
             else -> requesters[focus.target] ?: requesters.values.firstOrNull() ?: allAppsRequester
         }
         requester.tryFocus()
@@ -91,7 +93,7 @@ fun Dock(apps: List<DockApp>, focus: FocusTarget, actions: HomeActions, modifier
                 .background(palette.surfaceContainerHighest.color),
         )
         ToolButton(R.drawable.ic_all_apps, allAppsRequester, actions::openAllApps)
-        ToolButton(R.drawable.ic_settings, null, actions::openSettings)
+        ToolButton(R.drawable.ic_settings, settingsRequester, actions::openSettings)
     }
 }
 

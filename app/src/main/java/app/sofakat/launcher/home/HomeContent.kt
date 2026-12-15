@@ -2,10 +2,13 @@ package app.sofakat.launcher.home
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -13,11 +16,15 @@ import androidx.compose.ui.text.font.FontFamily
 import app.sofakat.launcher.apps.Apps
 import app.sofakat.launcher.apps.InstalledApp
 import app.sofakat.launcher.media.MediaSessions
-import app.sofakat.launcher.weather.WeatherReports
-import app.sofakat.launcher.theme.Palette
+import app.sofakat.launcher.settings.Choices
+import app.sofakat.launcher.settings.CustomWallpapers
+import app.sofakat.launcher.settings.LauncherSettings
+import app.sofakat.launcher.settings.SettingsNav
 import app.sofakat.launcher.theme.Palettes
 import app.sofakat.launcher.theme.SofakatTheme
+import app.sofakat.launcher.theme.WallpaperPalettes
 import app.sofakat.launcher.theme.googleSansFlex
+import app.sofakat.launcher.weather.WeatherReports
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -26,11 +33,17 @@ import kotlinx.coroutines.withContext
  * overlay. [refreshKey] reloads the app lists, e.g. after apps were installed.
  */
 @Composable
-fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, focus: FocusTarget, actions: HomeActions) {
+fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, settings: SettingsNav, focus: FocusTarget, actions: HomeActions) {
     val context = LocalContext.current
-    val look = remember { HomeLook.get(context) }
-    val wallpaper by produceState(HomeLook.cachedWallpaper) {
-        value = withContext(Dispatchers.IO) { HomeLook.wallpaper(context) }
+    val fonts = remember { HomeLook.fonts(context) }
+    val saved by LauncherSettings.choices(context).collectAsState()
+    val choices = saved ?: Choices()
+    val colours = remember(choices.wallpaper) { HomeLook.palettes(context, choices.wallpaper) }
+
+    // The old wallpaper stays up until the new one has loaded, so changing it never flashes black.
+    var wallpaper by remember { mutableStateOf(HomeLook.cachedWallpaper(choices.wallpaper)) }
+    LaunchedEffect(choices.wallpaper) {
+        wallpaper = withContext(Dispatchers.IO) { HomeLook.wallpaper(context, choices.wallpaper) }
     }
     val allApps by produceState(emptyList<InstalledApp>(), refreshKey) {
         value = withContext(Dispatchers.Default) { Apps.installed(context) }
@@ -38,40 +51,54 @@ fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, focus: FocusTarget, actio
     val dockApps by produceState(Apps.dock, refreshKey) {
         value = withContext(Dispatchers.Default) { Apps.installedDock(context) }
     }
+    val custom by CustomWallpapers.list(context).collectAsState()
+    val wallpapers = Choices.BUILT_IN_WALLPAPERS + custom.orEmpty()
     val playback by MediaSessions.playback.collectAsState()
     val weather by WeatherReports.weather.collectAsState()
 
-    SofakatTheme(look.palette, look.fonts) {
+    SofakatTheme(colours.pick(choices.colour), fonts) {
         HomeScreen(
             wallpaper = wallpaper,
             dockApps = dockApps,
             allApps = allApps,
             allAppsOpen = allAppsOpen,
+            settings = settings,
+            choices = choices,
+            colourOptions = colours.options,
+            wallpapers = wallpapers,
             focus = focus,
-            playback = playback,
-            weather = weather,
+            playback = playback.takeIf { choices.nowPlaying },
+            weather = weather.takeIf { choices.weather },
             actions = actions,
         )
     }
 }
 
-/** Palette, font and wallpaper, loaded once and kept, since the overlay may open often. */
+/** Colours, font and wallpaper, loaded once and kept, since the overlay may open often. */
 private object HomeLook {
-    // Wallpaper and colour choice arrive with settings in Phase 3.
-    private const val WALLPAPER = Wallpapers.DUSK_COAST
+    private var fonts: FontFamily? = null
+    private var builtInPalettes: Map<String, WallpaperPalettes>? = null
+    private val customPalettes = mutableMapOf<String, WallpaperPalettes>()
 
-    class Look(val palette: Palette, val fonts: FontFamily)
+    /** Only one full-size wallpaper is kept: about 8 MB at 1920 x 1080. */
+    private var cached: Pair<String, ImageBitmap>? = null
 
-    private var look: Look? = null
-    var cachedWallpaper: ImageBitmap? = null
-        private set
+    fun fonts(context: Context): FontFamily = fonts ?: googleSansFlex(context.assets).also { fonts = it }
 
-    fun get(context: Context): Look = look ?: run {
-        val json = context.assets.open("palettes.json").bufferedReader().use { it.readText() }
-        Look(Palettes.parse(json).getValue(WALLPAPER).pick(null), googleSansFlex(context.assets)).also { look = it }
+    fun palettes(context: Context, wallpaper: String): WallpaperPalettes {
+        val builtIn = builtInPalettes ?: run {
+            val json = context.assets.open("palettes.json").bufferedReader().use { it.readText() }
+            Palettes.parse(json).also { builtInPalettes = it }
+        }
+        builtIn[wallpaper]?.let { return it }
+        customPalettes[wallpaper]?.let { return it }
+        // A picture's own schemes, saved when it was added. If they're lost, the default wallpaper's.
+        return (CustomWallpapers.palettes(context, wallpaper) ?: builtIn.getValue(Choices.BUILT_IN_WALLPAPERS.first()))
+            .also { customPalettes[wallpaper] = it }
     }
 
-    /** About 8 MB at 1920 x 1080, so there's only ever one copy. */
-    fun wallpaper(context: Context): ImageBitmap? = cachedWallpaper
-        ?: Wallpapers.load(context.applicationContext, WALLPAPER)?.asImageBitmap()?.also { cachedWallpaper = it }
+    fun cachedWallpaper(wallpaper: String): ImageBitmap? = cached?.takeIf { it.first == wallpaper }?.second
+
+    fun wallpaper(context: Context, wallpaper: String): ImageBitmap? = cachedWallpaper(wallpaper)
+        ?: Wallpapers.load(context.applicationContext, wallpaper)?.asImageBitmap()?.also { cached = wallpaper to it }
 }

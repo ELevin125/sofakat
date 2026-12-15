@@ -17,6 +17,8 @@ import app.sofakat.launcher.home.ALL_APPS
 import app.sofakat.launcher.home.FocusTarget
 import app.sofakat.launcher.home.HomeActions
 import app.sofakat.launcher.home.HomeContent
+import app.sofakat.launcher.home.SETTINGS
+import app.sofakat.launcher.settings.SettingsNav
 import app.sofakat.launcher.media.MediaSessions
 import app.sofakat.launcher.weather.WeatherReports
 
@@ -30,19 +32,27 @@ class HomeActivity : ComponentActivity(), HomeActions {
     private var allAppsOpen by mutableStateOf(false)
     private var focusTarget by mutableStateOf(FocusTarget("", 0))
     private var refreshKey by mutableIntStateOf(0)
+    private val settings = SettingsNav()
 
     // Android's permission dialog. Its answer comes back here; a yes starts the weather.
     private val askLocation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         if (allowed) WeatherReports.start(this)
     }
 
+    private val askPhotos = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        settings.accessKey++
+    }
+
+    override fun requestPhotoAccess() = askPhotos.launch(Manifest.permission.READ_MEDIA_IMAGES)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         askForLocationOnce()
         setContent {
-            // Back closes All apps. On the home screen itself it does nothing, like any launcher.
-            BackHandler { if (allAppsOpen) closeAllApps() }
-            HomeContent(refreshKey, allAppsOpen, focusTarget, this)
+            // Back goes up a settings page or closes All apps. On the home screen itself it does
+            // nothing, like any launcher.
+            BackHandler { if (!settings.back() && allAppsOpen) closeAllApps() }
+            HomeContent(refreshKey, allAppsOpen, settings, focusTarget, this)
         }
     }
 
@@ -60,6 +70,7 @@ class HomeActivity : ComponentActivity(), HomeActions {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         allAppsOpen = false
+        settings.close()
         focusLastApp()
     }
 
@@ -92,8 +103,14 @@ class HomeActivity : ComponentActivity(), HomeActions {
         focusTarget = FocusTarget(ALL_APPS, focusTarget.key + 1)
     }
 
-    /** The full settings screen is Phase 3. Until then this opens Android's settings. */
     override fun openSettings() {
+        settings.open()
+        // When the panel closes and the dock comes back, focus lands on its Settings button.
+        focusTarget = FocusTarget(SETTINGS, focusTarget.key + 1)
+    }
+
+    /** Settings stay open underneath, so Back from Android's settings returns to them. */
+    override fun openAndroidSettings() {
         Apps.start(this, Intent(Settings.ACTION_SETTINGS))
     }
 

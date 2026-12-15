@@ -28,6 +28,9 @@
 | Stop sits apart from Previous, Play and Next | It ends playback and leaves the overlay, unlike the others, so it shouldn't be one stray press of Right away. |
 | Sofakat repairs its own Home service when it can | Force-closing it switches the service off. With WRITE_SECURE_SETTINGS, granted once over adb, it switches itself back on. Optional, see INSTALL.md. |
 | Weather sits below the music card | Widgets never move, so the eye always finds them in the same place. With weather at the bottom, a lone weather card sits anchored near the dock instead of floating mid-screen, and music appears above it. |
+| Custom wallpapers are picked from pictures already on the box | Getting a picture onto the box is up to the user (LocalSend, a USB stick, a file manager), like Projectivy. Sofakat lists the box's pictures in its own D-pad grid, since this Google TV has no working file picker. Asks once for access to pictures. |
+| Custom wallpapers get colour schemes made on the box | The same method as palettes.json (Material colour utilities, dark tonal spot, standard contrast), using MaterialKolor's Kotlin port of Google's library (MIT, upstream Apache 2.0). |
+| Date has an Off option | Every widget can be hidden the same way. |
 | Sofakat asks for location once, on first launch | The weather works straight away with the box's own location. After a no it doesn't ask again; settings will offer a town search instead. |
 | Weather location is chosen in settings, never hardcoded | Find it automatically if the box can give a location (Phase 1 checks this), otherwise search for a town by name. Either way it can be changed. |
 

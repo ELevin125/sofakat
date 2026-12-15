@@ -65,6 +65,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.activity:activity-compose:1.13.0")
+    // Google's Material colour library, ported to plain Kotlin: makes colour schemes from custom wallpapers.
+    implementation("com.materialkolor:material-color-utilities:6.1.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20261213") // Android's own org.json is a stub in unit tests

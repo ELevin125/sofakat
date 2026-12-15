@@ -39,9 +39,15 @@ If a widget is off or has nothing to show, leave its space empty. Don't move the
 
 **All apps.** Wallpaper dims under a 62% `surfaceContainer` layer. The sheet is inset 96 at the sides and 54 at the bottom, with radius 72 and padding 52 top, 64 elsewhere. Seven columns of 148 px circles with 28 px labels, 56 px between rows. The focused circle becomes a rounded square (radius 46), scales to 1.14 and turns `primary`.
 
-**Wallpaper & style.** Now a page of Full settings rather than its own dock button. Panel 860 wide, left 480, bottom 54, radius 72. Two wallpaper thumbnails, four colour options and a toggle per widget. Changes apply immediately behind the panel.
+**Settings panel.** The dock's Settings button opens it in the dock's place. Panel 860 wide, left 480, bottom 54, radius 72, `surfaceContainer`, padding 40 top, 36 sides and bottom. A title in 46 px bold `onPrimaryContainer` and a Done pill on every page. The first page lists rows: Wallpaper & style, then Android settings. Back goes up a page, then closes. Focus can't leave the panel.
 
-**Full settings (not drawn yet).** Same panel style. Contents: wallpaper, colour, widgets on/off, date style (day, week or month), weather location (found automatically if the box allows, or searched by town name), dock apps and order, hidden apps, apps that keep playing behind Home (YouTube Music, Spotify and YouTube by default, any app can be added), the album cover behind the now-playing card (on by default), check for updates, and a last row that opens Android's settings.
+Everything selectable keeps an 8 px gap around it for a 6 px ring: `onSurface` when focused, `primary` when selected and not focused.
+
+**Wallpaper & style.** A page of the settings panel. Wallpaper thumbnails (362 x 204, radius 36, a tick on the one in use) scroll sideways: the two built-in ones, the user's own pictures, then a "From this box" tile. Four colour options from the wallpaper (primary on top, `secondaryContainer` and `tertiary` below). Then a tile per widget, 2 x 2: Clock, Weather and Now playing switch On and Off; Date steps through Day, Week, Month and Off. On tiles are `primary`, off ones `surfaceContainerHighest`. Changes apply immediately behind the panel. Clock off keeps its space, so the date doesn't move.
+
+**From this box.** Pictures already on the box, including a USB stick's, newest first, three across. Choosing one crops it to fill the screen, keeps a copy, makes four colour schemes from it the way the built-in ones were made, and goes back to Wallpaper & style. Holding OK on one of the user's pictures there offers to remove it; the original stays on the box.
+
+**Full settings (not drawn yet).** Same panel style. Contents: wallpaper, colour, widgets on/off, date style (day, week, month or off), weather location (found automatically if the box allows, or searched by town name), dock apps and order, hidden apps, apps that keep playing behind Home (YouTube Music, Spotify and YouTube by default, any app can be added), the album cover behind the now-playing card (on by default), check for updates, and a last row that opens Android's settings.
 
 **Music playing.** After about a minute without input while music plays, hide the dock, weather and small music card. Show a larger card: right 96, bottom 72, 780 x 248, radius 64, 192 px scalloped art, title 50 px, artist 32 px. Clock, date and wallpaper stay. Any button brings the home screen back and does nothing else.
 

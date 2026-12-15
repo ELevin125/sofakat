@@ -28,15 +28,31 @@ object Palettes {
     /** Parses palettes.json into wallpaper name -> options. */
     fun parse(json: String): Map<String, WallpaperPalettes> {
         val wallpapers = JSONObject(json).getJSONObject("wallpapers")
-        return wallpapers.keys().asSequence().associateWith { name ->
-            val entry = wallpapers.getJSONObject(name)
-            val options = entry.getJSONArray("options")
-            WallpaperPalettes(
-                default = entry.getInt("default"),
-                options = (0 until options.length()).map { parsePalette(options.getJSONObject(it)) },
-            )
-        }
+        return wallpapers.keys().asSequence().associateWith { name -> parseEntry(wallpapers.getJSONObject(name)) }
     }
+
+    /** One wallpaper's entry: {"default": 0, "options": [...]}. Custom wallpapers save the same shape. */
+    fun parseEntry(entry: JSONObject): WallpaperPalettes {
+        val options = entry.getJSONArray("options")
+        return WallpaperPalettes(
+            default = entry.getInt("default"),
+            options = (0 until options.length()).map { parsePalette(options.getJSONObject(it)) },
+        )
+    }
+
+    fun toJson(palettes: WallpaperPalettes): JSONObject = JSONObject()
+        .put("default", palettes.default)
+        .put("options", org.json.JSONArray(palettes.options.map { toJson(it) }))
+
+    private fun toJson(p: Palette) = JSONObject()
+        .put("primary", hex(p.primary)).put("onPrimary", hex(p.onPrimary)).put("onPrimaryContainer", hex(p.onPrimaryContainer))
+        .put("secondaryContainer", hex(p.secondaryContainer)).put("onSecondaryContainer", hex(p.onSecondaryContainer))
+        .put("tertiary", hex(p.tertiary)).put("onTertiary", hex(p.onTertiary)).put("tertiaryContainer", hex(p.tertiaryContainer))
+        .put("surfaceContainer", hex(p.surfaceContainer)).put("surfaceContainerHighest", hex(p.surfaceContainerHighest))
+        .put("onSurface", hex(p.onSurface)).put("onSurfaceVariant", hex(p.onSurfaceVariant))
+
+    /** 0xFFE0B8F6 -> "#e0b8f6" */
+    private fun hex(argb: Long) = "#%06x".format(argb and 0xFFFFFF)
 
     private fun parsePalette(o: JSONObject) = Palette(
         primary = color(o, "primary"),
