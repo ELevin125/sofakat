@@ -1,5 +1,18 @@
 package app.sofakat.launcher.home
 
+import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import app.sofakat.launcher.screensaver.MusicMode
+import app.sofakat.launcher.screensaver.ScreensaverContent
+import kotlinx.coroutines.delay
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +46,15 @@ import kotlinx.coroutines.withContext
  * overlay. [refreshKey] reloads the app lists, e.g. after apps were installed.
  */
 @Composable
-fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, appMenu: AppMenu, settings: SettingsNav, focus: FocusTarget, actions: HomeActions) {
+fun HomeContent(
+    refreshKey: Int,
+    allAppsOpen: Boolean,
+    appMenu: AppMenu,
+    settings: SettingsNav,
+    musicMode: MusicMode,
+    focus: FocusTarget,
+    actions: HomeActions,
+) {
     val context = LocalContext.current
     val fonts = remember { HomeLook.fonts(context) }
     val saved by LauncherSettings.choices(context).collectAsState()
@@ -56,6 +77,25 @@ fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, appMenu: AppMenu, setting
     val playback by MediaSessions.playback.collectAsState()
     val weather by WeatherReports.weather.collectAsState()
 
+    // Music on Home: keep the screen awake, so Android's screensaver never pauses it, and after
+    // a quiet minute show Sofakat's own over the home screen instead (MusicMode).
+    val playing = playback?.playing == true && musicMode.hostVisible
+    val view = LocalView.current
+    DisposableEffect(playing) {
+        view.keepScreenOn = playing
+        onDispose { view.keepScreenOn = false }
+    }
+    LaunchedEffect(playing, musicMode.lastKeyMs) {
+        if (playing) {
+            delay(musicMode.lastKeyMs + MusicMode.IDLE_MS - SystemClock.elapsedRealtime())
+            musicMode.start()
+        } else if (musicMode.active && !musicMode.preview) {
+            delay(MusicMode.STOPPED_GRACE_MS)
+            musicMode.stop()
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
     SofakatTheme(colours.pick(choices.colour), fonts) {
         HomeScreen(
             wallpaper = wallpaper,
@@ -71,12 +111,18 @@ fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, appMenu: AppMenu, setting
             playback = playback.takeIf { choices.nowPlaying },
             weather = weather.takeIf { choices.weather },
             actions = actions,
+            resting = musicMode.active,
         )
+    }
+    // It brings itself in (ScreensaverContent), and fades out on a key press.
+    AnimatedVisibility(musicMode.active, enter = EnterTransition.None, exit = fadeOut(tween(400))) {
+        ScreensaverContent(overHome = true, alwaysShowSong = !musicMode.preview)
+    }
     }
 }
 
 /** Colours, font and wallpaper, loaded once and kept, since the overlay may open often. */
-private object HomeLook {
+internal object HomeLook {
     private var fonts: FontFamily? = null
     private var builtInPalettes: Map<String, WallpaperPalettes>? = null
     private val customPalettes = mutableMapOf<String, WallpaperPalettes>()

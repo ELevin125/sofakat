@@ -59,6 +59,8 @@ import app.sofakat.launcher.R
 import app.sofakat.launcher.apps.DockApp
 import app.sofakat.launcher.apps.InstalledApp
 import app.sofakat.launcher.home.HomeActions
+import app.sofakat.launcher.screensaver.AndroidScreensaver
+import app.sofakat.launcher.screensaver.SaverOptions
 import app.sofakat.launcher.home.TintedIcon
 import app.sofakat.launcher.home.Wallpapers
 import app.sofakat.launcher.home.ignoreHeldOk
@@ -125,6 +127,7 @@ fun SettingsPanel(
             SettingsPage.PICK_WALLPAPER -> "From this box"
             SettingsPage.DOCK -> "Dock"
             SettingsPage.ADD_TO_DOCK -> "Add to the dock"
+            SettingsPage.SCREENSAVER -> "Screensaver"
         }
         Row(
             Modifier.fillMaxWidth().padding(start = RING_GAP),
@@ -140,6 +143,7 @@ fun SettingsPanel(
             SettingsPage.PICK_WALLPAPER -> PickPage(nav, actions)
             SettingsPage.DOCK -> DockPage(choices.dock, dockApps, nav)
             SettingsPage.ADD_TO_DOCK -> AddToDockPage(choices.dock, allApps, nav)
+            SettingsPage.SCREENSAVER -> ScreensaverPage(choices, actions)
         }
     }
 }
@@ -156,6 +160,11 @@ private fun MainPage(choices: Choices, nav: SettingsNav, actions: HomeActions) {
         ) { nav.open(SettingsPage.STYLE) }
         val count = choices.dock.size
         MenuRow("Dock", if (count == 1) "1 app" else "$count apps") { nav.open(SettingsPage.DOCK) }
+        val context = LocalContext.current
+        val saver = remember {
+            if (AndroidScreensaver.isOurs(context)) "On, after ${SaverOptions.label(AndroidScreensaver.startAfterMinutes(context))}" else "Off"
+        }
+        MenuRow("Screensaver", saver) { nav.open(SettingsPage.SCREENSAVER) }
         MenuRow("Android settings", "Network, display, apps and more") { actions.openAndroidSettings() }
     }
 }
@@ -345,7 +354,7 @@ private fun Swatch(option: Palette, selected: Boolean, onClick: () -> Unit) {
 
 /** A widget's tile: `primary` when on, `surfaceContainerHighest` when off. */
 @Composable
-private fun Toggle(name: String, value: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun Toggle(name: String, value: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val palette = LocalPalette.current
     val background by animateColorAsState(
         if (on) palette.primary.color else palette.surfaceContainerHighest.color, tween(220), label = "tile bg",

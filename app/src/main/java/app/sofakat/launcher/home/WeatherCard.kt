@@ -90,7 +90,7 @@ fun WeatherCard(weather: Weather, modifier: Modifier = Modifier) {
     }
 }
 
-private fun iconOf(icon: WeatherIcon) = when (icon) {
+internal fun iconOf(icon: WeatherIcon) = when (icon) {
     WeatherIcon.CLEAR_DAY -> R.drawable.ic_weather_clear_day
     WeatherIcon.CLEAR_NIGHT -> R.drawable.ic_weather_clear_night
     WeatherIcon.PARTLY_CLOUDY_DAY -> R.drawable.ic_weather_partly_cloudy_day

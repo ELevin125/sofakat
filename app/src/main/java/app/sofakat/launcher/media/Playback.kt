@@ -77,8 +77,12 @@ class StopLatch {
  * a blank title. Keep showing the last song through that, so the card doesn't flash empty.
  */
 object SkipBlink {
-    /** Phase 1 measured 0.6 s, but skips on the remote took up to 2 s. */
-    const val HOLD_MS = 3_000L
+    /**
+     * Phase 1 measured 0.6 s, but skips on the remote took up to 2 s, and so did a song
+     * ending on its own (0.7 s without a session, then 1.3 s without a title). Doubled for
+     * slow loads.
+     */
+    const val HOLD_MS = 6_000L
 
     /** What the card shows now, and since when the player has gone quiet, if it has. */
     data class Shown(val playback: Playback, val quietSinceMs: Long? = null)

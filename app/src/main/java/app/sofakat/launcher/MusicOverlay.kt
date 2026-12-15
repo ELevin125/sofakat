@@ -1,5 +1,6 @@
 package app.sofakat.launcher
 
+import app.sofakat.launcher.screensaver.MusicMode
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
@@ -51,6 +52,7 @@ class MusicOverlay(private val context: Context) : HomeActions {
 
     private var allAppsOpen by mutableStateOf(false)
     private val appMenu = AppMenu()
+    private val musicMode = MusicMode()
     private var focusTarget by mutableStateOf(FocusTarget("", 0))
     private var refreshKey by mutableIntStateOf(0)
     private val settings = SettingsNav()
@@ -70,16 +72,19 @@ class MusicOverlay(private val context: Context) : HomeActions {
         allAppsOpen = false
         appMenu.close()
         settings.close()
+        musicMode.stop()
+        musicMode.hostVisible = true
         refreshKey++
         focusTarget = FocusTarget(Apps.lastDockApp(context), focusTarget.key + 1)
 
         val lifecycleOwner = OverlayOwner().also { it.start() }
         val compose = ComposeView(context).apply {
-            setContent { HomeContent(refreshKey, allAppsOpen, appMenu, settings, focusTarget, this@MusicOverlay) }
+            setContent { HomeContent(refreshKey, allAppsOpen, appMenu, settings, musicMode, focusTarget, this@MusicOverlay) }
         }
         // A window outside an activity has no Back handling, so catch Back here.
         val frame = object : FrameLayout(context) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                if (musicMode.onKey(event)) return true
                 if (event.keyCode == KeyEvent.KEYCODE_BACK) {
                     if (event.action == KeyEvent.ACTION_UP) {
                         when {
@@ -119,12 +124,15 @@ class MusicOverlay(private val context: Context) : HomeActions {
         root = null
         owner = null
         waitingFor = null
+        musicMode.hostVisible = false
+        musicMode.stop()
         Log.i("Sofakat", "Overlay closed: $reason")
     }
 
     /** Home pressed while we're up: back to the plain home screen. */
     fun reset() {
         allAppsOpen = false
+        musicMode.stop()
         appMenu.close()
         settings.close()
         focusTarget = FocusTarget(Apps.lastDockApp(context), focusTarget.key + 1)
@@ -181,6 +189,8 @@ class MusicOverlay(private val context: Context) : HomeActions {
         Apps.start(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)))
     }
 
+    override fun previewScreensaver() = musicMode.startPreview()
+
     override fun openAndroidSettings() = openThenClose { Apps.start(context, Intent(Settings.ACTION_SETTINGS)) }
 
     override fun openAppInfo(packageName: String) = openThenClose { Apps.start(context, Apps.appInfoIntent(packageName)) }
@@ -213,7 +223,7 @@ class MusicOverlay(private val context: Context) : HomeActions {
 private const val DRAW_DELAY_MS = 400L
 
 /** Compose needs a lifecycle to run in. An activity has one; an overlay window needs its own. */
-private class OverlayOwner : SavedStateRegistryOwner {
+internal class OverlayOwner : SavedStateRegistryOwner {
     private val registry = LifecycleRegistry(this)
     private val savedState = SavedStateRegistryController.create(this)
 

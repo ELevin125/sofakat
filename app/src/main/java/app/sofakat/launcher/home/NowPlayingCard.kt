@@ -117,14 +117,14 @@ fun NowPlayingCard(playback: Playback, actions: HomeActions, modifier: Modifier 
  * without fighting the text or the rest of the screen. No blur needed: the contrast is ours.
  */
 @Composable
-private fun CoverBehind(art: ImageBitmap) {
+internal fun CoverBehind(art: ImageBitmap, modifier: Modifier = Modifier.fillMaxSize()) {
     val palette = LocalPalette.current
     val dark = palette.secondaryContainer.color
     val light = lerp(dark, palette.onSecondaryContainer.color, COVER_STRENGTH)
     val filter = remember(dark, light) {
         ColorFilter.colorMatrix(ColorMatrix(duotoneMatrix(dark.rgb(), light.rgb())))
     }
-    Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filter)
+    Image(art, null, modifier, contentScale = ContentScale.Crop, colorFilter = filter)
 }
 
 /** How far the cover's lightest parts go towards the text colour. Higher is louder. */
@@ -185,7 +185,7 @@ private fun CardContent(playback: Playback, progress: Float, actions: HomeAction
 
 /** Always the cassette on `tertiary`. The cover, if any, goes behind the card instead. */
 @Composable
-private fun Art() {
+internal fun Art() {
     val palette = LocalPalette.current
     Box(
         Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(palette.tertiary.color),

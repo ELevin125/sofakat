@@ -1,5 +1,7 @@
 package app.sofakat.launcher.home
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
@@ -84,6 +86,8 @@ interface HomeActions {
     /** Opens our settings panel, at [page]. Closes All apps, since settings take the dock's place. */
     fun openSettings(page: SettingsPage = SettingsPage.MAIN)
     fun openAndroidSettings()
+    /** Shows the screensaver over Home until a key is pressed. */
+    fun previewScreensaver()
     /** Asks for the pictures on the box, for custom wallpapers. */
     fun requestPhotoAccess()
     fun openNetworkSettings()
@@ -120,6 +124,8 @@ fun HomeScreen(
     playback: Playback?,
     weather: Weather?,
     actions: HomeActions,
+    /** Music mode is over it: the home screen steps aside. */
+    resting: Boolean = false,
 ) {
     val palette = LocalPalette.current
     val shownPlayback = rememberShownPlayback(playback)
@@ -131,83 +137,93 @@ fun HomeScreen(
             }
         }
 
-        if (allAppsOpen) {
-            Box(Modifier.fillMaxSize().background(palette.surfaceContainer.color.copy(alpha = 0.62f)))
-            AllAppsSheet(
-                apps = allApps,
-                onLaunch = actions::launch,
-                onHold = appMenu::open,
-                onClose = actions::closeAllApps,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 48.dp, end = 48.dp, bottom = 27.dp),
-            )
-        } else {
-            ClockAndDate(
-                refreshKey = focus.key,
-                showClock = choices.clock,
-                date = choices.date,
-                modifier = Modifier.padding(start = 48.dp, top = 34.dp),
-            )
-            // Weather is anchored just above the dock and music appears above it, so neither
-            // moves when the other comes or goes (DESIGN.md). An empty one leaves its space empty.
-            AnimatedVisibility(
-                visible = shownWeather != null,
-                enter = fadeIn(tween(220)),
-                exit = fadeOut(tween(180)),
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 313.dp, end = 48.dp),
-            ) {
-                shownWeather?.let { WeatherCard(it) }
-            }
-            // The card fades in and out;
-            // while it fades out it keeps showing the last song.
-            var lastShown by remember { mutableStateOf(shownPlayback) }
-            if (shownPlayback != null) lastShown = shownPlayback
-            // If the card had focus when it goes, hand focus to the dock straight away. Otherwise
-            // Android picks the first thing it finds, the status pill, for a frame.
-            var cardHasFocus by remember { mutableStateOf(false) }
-            var dockRefocus by remember { mutableIntStateOf(0) }
-            LaunchedEffect(shownPlayback == null) {
-                if (shownPlayback == null && cardHasFocus) dockRefocus++
-            }
-            AnimatedVisibility(
-                visible = shownPlayback != null,
-                enter = fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.94f),
-                exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.94f),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 168.dp, end = 48.dp)
-                    .onFocusChanged { cardHasFocus = it.hasFocus },
-            ) {
-                lastShown?.let { NowPlayingCard(playback = it, actions = actions) }
-            }
-            // Settings take the dock's place, as in the Wallpaper & style screenshot.
-            if (settings.isOpen) {
-                SettingsPanel(
-                    nav = settings,
-                    choices = choices,
-                    colourOptions = colourOptions,
-                    wallpapers = wallpapers,
-                    dockApps = dockApps,
-                    allApps = allApps,
-                    actions = actions,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 240.dp, bottom = 27.dp),
+        // Music mode: everything but the wallpaper sinks and fades, and the screensaver takes over
+        // the same picture (DESIGN.md "Music mode").
+        val away by animateFloatAsState(if (resting) 1f else 0f, tween(if (resting) 700 else 400), label = "home away")
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = 1f - away
+                translationY = away * 60.dp.toPx()
+            },
+        ) {
+            if (allAppsOpen) {
+                Box(Modifier.fillMaxSize().background(palette.surfaceContainer.color.copy(alpha = 0.62f)))
+                AllAppsSheet(
+                    apps = allApps,
+                    onLaunch = actions::launch,
+                    onHold = appMenu::open,
+                    onClose = actions::closeAllApps,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(start = 48.dp, end = 48.dp, bottom = 27.dp),
                 )
             } else {
-                Dock(
-                    apps = dockApps,
-                    focus = focus,
-                    refocus = dockRefocus,
-                    actions = actions,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 27.dp),
+                ClockAndDate(
+                    refreshKey = focus.key,
+                    showClock = choices.clock,
+                    date = choices.date,
+                    modifier = Modifier.padding(start = 48.dp, top = 34.dp),
                 )
+                // Weather is anchored just above the dock and music appears above it, so neither
+                // moves when the other comes or goes (DESIGN.md). An empty one leaves its space empty.
+                AnimatedVisibility(
+                    visible = shownWeather != null,
+                    enter = fadeIn(tween(220)),
+                    exit = fadeOut(tween(180)),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 313.dp, end = 48.dp),
+                ) {
+                    shownWeather?.let { WeatherCard(it) }
+                }
+                // The card fades in and out;
+                // while it fades out it keeps showing the last song.
+                var lastShown by remember { mutableStateOf(shownPlayback) }
+                if (shownPlayback != null) lastShown = shownPlayback
+                // If the card had focus when it goes, hand focus to the dock straight away. Otherwise
+                // Android picks the first thing it finds, the status pill, for a frame.
+                var cardHasFocus by remember { mutableStateOf(false) }
+                var dockRefocus by remember { mutableIntStateOf(0) }
+                LaunchedEffect(shownPlayback == null) {
+                    if (shownPlayback == null && cardHasFocus) dockRefocus++
+                }
+                AnimatedVisibility(
+                    visible = shownPlayback != null,
+                    enter = fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.94f),
+                    exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.94f),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 168.dp, end = 48.dp)
+                        .onFocusChanged { cardHasFocus = it.hasFocus },
+                ) {
+                    lastShown?.let { NowPlayingCard(playback = it, actions = actions) }
+                }
+                // Settings take the dock's place, as in the Wallpaper & style screenshot.
+                if (settings.isOpen) {
+                    SettingsPanel(
+                        nav = settings,
+                        choices = choices,
+                        colourOptions = colourOptions,
+                        wallpapers = wallpapers,
+                        dockApps = dockApps,
+                        allApps = allApps,
+                        actions = actions,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(start = 240.dp, bottom = 27.dp),
+                    )
+                } else {
+                    Dock(
+                        apps = dockApps,
+                        focus = focus,
+                        refocus = dockRefocus,
+                        actions = actions,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 27.dp),
+                    )
+                }
             }
+
+            appMenu.app?.let { AppMenuCard(it, appMenu, actions) }
+
+            StatusPill(
+                onClick = actions::openNetworkSettings,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 34.dp, end = 48.dp),
+            )
         }
-
-        appMenu.app?.let { AppMenuCard(it, appMenu, actions) }
-
-        StatusPill(
-            onClick = actions::openNetworkSettings,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 34.dp, end = 48.dp),
-        )
     }
 }
 

@@ -68,7 +68,7 @@ One plain screen that logs what happens. It answers these questions:
 
 ### Findings so far
 
-- **Skips blink.** On next or previous, YouTube sends blank metadata, removes its media session for about 0.6 s, then creates a new one. The now-playing card should keep showing the last song for a second or two when the session goes away, and ignore updates with a blank title.
+- **Skips blink.** On next or previous, YouTube sends blank metadata, removes its media session for about 0.6 s, then creates a new one. The now-playing card should keep showing the last song for a second or two when the session goes away, and ignore updates with a blank title. A song ending on its own does the same: measured on the `screensaver` branch at 0.7 s without a session, then 1.3 s without a title. The card now holds for 6 s.
 - **YouTube Music's metadata** has title, artist, album, duration and album art, but nothing that marks it as music rather than video.
 - **Opening an app shows the app underneath first.** Our screen closes the moment we ask for Crunchyroll, so YouTube shows until Crunchyroll draws, about 2 s. The launcher should keep its screen up until the accessibility service sees the new app's window, then close it.
 - **Back walks through earlier apps.** Hiding our screen isn't the same as going home: apps opened from it stack on top of each other, so Back from YouTube landed in Crunchyroll. The launcher needs its own home activity in that stack (for example launching with `FLAG_ACTIVITY_TASK_ON_HOME` once ours is the home app), or to catch the home screen appearing and show ours. Decide in Phase 2.
@@ -139,7 +139,7 @@ The location is picked in settings, never hardcoded. Use the box's own location 
 
 ## Phase 4: music mode
 
-**Started early, on the `widgets` branch:** Home while YouTube Music, Spotify or YouTube plays now shows the home screen as an overlay (DECISIONS.md). Still to do: the idle music screen, and testing the overlay with the real remote.
+**Started early, on the `widgets` branch:** Home while YouTube Music, Spotify or YouTube plays now shows the home screen as an overlay (DECISIONS.md). Still to do: testing the overlay with the real remote. **The idle music screen is music mode** (`screensaver` branch): the screensaver's layout over Home after a quiet minute while music plays.
 
 Home press while music plays shows the overlay instead of switching apps. Add the idle music screen. Opening any other app closes the overlay, and the music stops, which is expected.
 

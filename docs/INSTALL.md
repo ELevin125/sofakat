@@ -30,9 +30,9 @@ If you said no, it won't ask again. Allow it later in Settings → Apps → Sofa
 
 Send a picture to the TV (LocalSend works well) or plug in a USB stick with pictures on it. Then Settings → Wallpaper & style → From this box. The first time, Android asks whether Sofakat may see the pictures on the box: choose Allow.
 
-## 6. Optional: let Sofakat repair itself
+## 6. Optional: let Sofakat repair itself, and use its screensaver
 
-If Sofakat is force-closed, Android switches its Home service off, and Home goes to Google TV until step 2 is done again. With this permission Sofakat switches it back on by itself within a few seconds.
+If Sofakat is force-closed, Android switches its Home service off, and Home goes to Google TV until step 2 is done again. With this permission Sofakat switches it back on by itself within a few seconds. The same permission lets Settings → Screensaver make Sofakat the screensaver and set when it starts. Google TV's own settings may not list other apps' screensavers.
 
 Android only grants this permission to system apps or over adb, so it needs a computer once. Turn on developer options and wireless debugging on the TV, connect with `adb`, then run:
 

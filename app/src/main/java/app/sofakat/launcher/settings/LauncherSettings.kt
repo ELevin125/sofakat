@@ -36,6 +36,10 @@ object LauncherSettings {
             nowPlaying = p.getBoolean("nowPlaying", defaults.nowPlaying),
             date = dateStyleOf(p.getString("date", null)),
             dock = DockOrder.load(p.getString("dock", null)),
+            saverClock = p.getBoolean("saverClock", defaults.saverClock),
+            saverWeather = p.getBoolean("saverWeather", defaults.saverWeather),
+            saverNowPlaying = p.getBoolean("saverNowPlaying", defaults.saverNowPlaying),
+            saverCycleMinutes = p.getInt("saverCycleMinutes", defaults.saverCycleMinutes),
         )
     }
 
@@ -48,6 +52,10 @@ object LauncherSettings {
             .putBoolean("nowPlaying", c.nowPlaying)
             .putString("date", c.date.name)
             .putString("dock", DockOrder.save(c.dock))
+            .putBoolean("saverClock", c.saverClock)
+            .putBoolean("saverWeather", c.saverWeather)
+            .putBoolean("saverNowPlaying", c.saverNowPlaying)
+            .putInt("saverCycleMinutes", c.saverCycleMinutes)
             .apply()
     }
 }

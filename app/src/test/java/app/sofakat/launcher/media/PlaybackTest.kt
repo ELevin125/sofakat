@@ -41,7 +41,7 @@ class PlaybackTest {
     @Test fun droppedSessionHidesAfterTheHold() {
         val shown = SkipBlink.next(null, song("One"), nowMs = 1_000)
         val quiet = SkipBlink.next(shown, null, nowMs = 2_000)
-        assertNull(SkipBlink.next(quiet, null, nowMs = 5_000))
+        assertNull(SkipBlink.next(quiet, null, nowMs = 2_000 + SkipBlink.HOLD_MS))
     }
 
     /** The remote test: the last report was minutes ago, then a skip. */

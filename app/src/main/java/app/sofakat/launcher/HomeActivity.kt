@@ -1,5 +1,7 @@
 package app.sofakat.launcher
 
+import app.sofakat.launcher.screensaver.MusicMode
+import android.view.KeyEvent
 import android.Manifest
 import android.content.Intent
 import android.os.Bundle
@@ -36,6 +38,7 @@ class HomeActivity : ComponentActivity(), HomeActions {
     private var refreshKey by mutableIntStateOf(0)
     private val settings = SettingsNav()
     private val appMenu = AppMenu()
+    private val musicMode = MusicMode()
 
     // Android's permission dialog. Its answer comes back here; a yes starts the weather.
     private val askLocation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
@@ -55,7 +58,7 @@ class HomeActivity : ComponentActivity(), HomeActions {
             // Back goes up a settings page or closes All apps. On the home screen itself it does
             // nothing, like any launcher.
             BackHandler { if (!settings.back() && !appMenu.close() && allAppsOpen) closeAllApps() }
-            HomeContent(refreshKey, allAppsOpen, appMenu, settings, focusTarget, this)
+            HomeContent(refreshKey, allAppsOpen, appMenu, settings, musicMode, focusTarget, this)
         }
     }
 
@@ -67,7 +70,18 @@ class HomeActivity : ComponentActivity(), HomeActions {
         WeatherReports.start(this)
         refreshKey++
         focusLastApp()
+        musicMode.stop()
+        musicMode.hostVisible = true
     }
+
+    override fun onPause() {
+        super.onPause()
+        musicMode.hostVisible = false
+        musicMode.stop()
+    }
+
+    // Every key goes to music mode first, so a key that ends it does nothing else.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = musicMode.onKey(event) || super.dispatchKeyEvent(event)
 
     /** Home pressed while we're already open: back to the plain home screen. */
     override fun onNewIntent(intent: Intent) {
@@ -75,6 +89,7 @@ class HomeActivity : ComponentActivity(), HomeActions {
         allAppsOpen = false
         appMenu.close()
         settings.close()
+        musicMode.stop()
         focusLastApp()
     }
 
@@ -114,6 +129,8 @@ class HomeActivity : ComponentActivity(), HomeActions {
         // When the panel closes and the dock comes back, focus lands on its Settings button.
         focusTarget = FocusTarget(SETTINGS, focusTarget.key + 1)
     }
+
+    override fun previewScreensaver() = musicMode.startPreview()
 
     /** Settings stay open underneath, so Back from Android's settings returns to them. */
     override fun openAndroidSettings() {

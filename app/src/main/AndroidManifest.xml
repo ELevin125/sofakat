@@ -10,6 +10,10 @@
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- When the screensaver starts: Android's screen timeout. The secure-settings permission covers it. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Weather: Open-Meteo over the internet, for the box's rough location. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -72,6 +76,18 @@
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Sofakat's screensaver. Chosen in Sofakat's settings, which switch Android's over to it. -->
+        <service
+            android:name=".SofakatDream"
+            android:exported="true"
+            android:label="Sofakat"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
     </application>

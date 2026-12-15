@@ -19,6 +19,12 @@ data class Choices(
     val date: DateStyle = DateStyle.DAY,
     /** The dock's apps by package name, in order. */
     val dock: List<String> = DockOrder.DEFAULT,
+    /** What the screensaver shows. Whether it's on, and when it starts, live in Android's settings. */
+    val saverClock: Boolean = true,
+    val saverWeather: Boolean = true,
+    val saverNowPlaying: Boolean = true,
+    /** Minutes between wallpapers in the screensaver; 0 keeps the chosen one. */
+    val saverCycleMinutes: Int = 15,
 ) {
     /** A new wallpaper brings its own colours, so the colour goes back to its default. */
     fun withWallpaper(name: String) = if (name == wallpaper) this else copy(wallpaper = name, colour = null)
