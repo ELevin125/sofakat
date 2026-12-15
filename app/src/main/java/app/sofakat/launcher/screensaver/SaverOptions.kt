@@ -6,7 +6,7 @@ object SaverOptions {
     val START_AFTER_MINUTES = listOf(1, 5, 10, 15, 30, 60)
 
     /** How often the screensaver moves to the next wallpaper; 0 never does. */
-    val CYCLE_MINUTES = listOf(0, 5, 15, 30, 60)
+    val CYCLE_MINUTES = listOf(0, 1, 5, 15, 30, 60)
 
     /** The option after [current] in [options], back to the first after the last. An unknown value goes to the first. */
     fun next(options: List<Int>, current: Int): Int {

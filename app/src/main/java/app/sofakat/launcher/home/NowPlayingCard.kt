@@ -87,7 +87,7 @@ fun rememberShownPlayback(latest: Playback?): Playback? {
  * play/pause and next, with the album cover tinted behind it all.
  */
 @Composable
-fun NowPlayingCard(playback: Playback, actions: HomeActions, modifier: Modifier = Modifier) {
+fun NowPlayingCard(playback: Playback, actions: HomeActions, showCover: Boolean = true, modifier: Modifier = Modifier) {
     val palette = LocalPalette.current
 
     // The position is worked out from the player's last report, once a second while playing.
@@ -107,7 +107,7 @@ fun NowPlayingCard(playback: Playback, actions: HomeActions, modifier: Modifier 
             .clip(RoundedCornerShape(24.dp))
             .background(palette.secondaryContainer.color),
     ) {
-        playback.art?.let { CoverBehind(it) }
+        if (showCover) playback.art?.let { CoverBehind(it) }
         CardContent(playback, progress, actions)
     }
 }

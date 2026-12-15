@@ -149,7 +149,7 @@ fun HomeScreen(
             if (allAppsOpen) {
                 Box(Modifier.fillMaxSize().background(palette.surfaceContainer.color.copy(alpha = 0.62f)))
                 AllAppsSheet(
-                    apps = allApps,
+                    apps = allApps.filterNot { it.packageName in choices.hidden },
                     onLaunch = actions::launch,
                     onHold = appMenu::open,
                     onClose = actions::closeAllApps,
@@ -170,7 +170,7 @@ fun HomeScreen(
                     exit = fadeOut(tween(180)),
                     modifier = Modifier.align(Alignment.TopEnd).padding(top = 313.dp, end = 48.dp),
                 ) {
-                    shownWeather?.let { WeatherCard(it) }
+                    shownWeather?.let { WeatherCard(it, showTown = choices.weatherTown) }
                 }
                 // The card fades in and out;
                 // while it fades out it keeps showing the last song.
@@ -192,7 +192,7 @@ fun HomeScreen(
                         .padding(top = 168.dp, end = 48.dp)
                         .onFocusChanged { cardHasFocus = it.hasFocus },
                 ) {
-                    lastShown?.let { NowPlayingCard(playback = it, actions = actions) }
+                    lastShown?.let { NowPlayingCard(playback = it, actions = actions, showCover = choices.cover) }
                 }
                 // Settings take the dock's place, as in the Wallpaper & style screenshot.
                 if (settings.isOpen) {

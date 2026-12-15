@@ -81,7 +81,7 @@ import java.time.temporal.ChronoUnit
 private const val HOME_AWAY_MS = 750L
 
 /** One sweep of the wallpaper's drift, there and back taking twice this. */
-private const val DRIFT_MS = 90_000
+private const val DRIFT_MS = 180_000
 
 /** How often the clock and the now-playing card step to a new spot. */
 private const val SPOT_EVERY_MS = 3 * 60_000L
@@ -198,7 +198,7 @@ fun ScreensaverContent(overHome: Boolean = false, alwaysShowSong: Boolean = fals
                 exit = fadeOut(tween(600)),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 64.dp, bottom = 56.dp).offset(-x, y).then(floatIn),
             ) {
-                lastSong?.let { NowPlayingLine(it, Modifier) }
+                lastSong?.let { NowPlayingLine(it, choices.cover, Modifier) }
             }
         }
     }
@@ -264,7 +264,7 @@ private fun ClockBlock(showClock: Boolean, weather: Weather?, modifier: Modifier
 
 /** What's playing, on a card like the home one. No buttons: the first key press ends the screensaver. */
 @Composable
-private fun NowPlayingLine(playback: Playback, modifier: Modifier) {
+private fun NowPlayingLine(playback: Playback, showCover: Boolean, modifier: Modifier) {
     val palette = LocalPalette.current
     // Like the home card: the cover in two palette colours behind the cassette and the text.
     Box(
@@ -273,7 +273,7 @@ private fun NowPlayingLine(playback: Playback, modifier: Modifier) {
             .clip(RoundedCornerShape(28.dp))
             .background(palette.secondaryContainer.color),
     ) {
-        Crossfade(playback.art, animationSpec = tween(800), modifier = Modifier.matchParentSize(), label = "saver cover") { art ->
+        Crossfade(playback.art?.takeIf { showCover }, animationSpec = tween(800), modifier = Modifier.matchParentSize(), label = "saver cover") { art ->
             art?.let { CoverBehind(it, Modifier.fillMaxSize()) }
         }
         Row(

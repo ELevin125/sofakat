@@ -40,6 +40,10 @@ object LauncherSettings {
             saverWeather = p.getBoolean("saverWeather", defaults.saverWeather),
             saverNowPlaying = p.getBoolean("saverNowPlaying", defaults.saverNowPlaying),
             saverCycleMinutes = p.getInt("saverCycleMinutes", defaults.saverCycleMinutes),
+            weatherTown = p.getBoolean("weatherTown", defaults.weatherTown),
+            cover = p.getBoolean("cover", defaults.cover),
+            keepPlaying = AppLists.load(p.getString("keepPlaying", null), defaults.keepPlaying),
+            hidden = AppLists.load(p.getString("hidden", null), defaults.hidden),
         )
     }
 
@@ -56,6 +60,10 @@ object LauncherSettings {
             .putBoolean("saverWeather", c.saverWeather)
             .putBoolean("saverNowPlaying", c.saverNowPlaying)
             .putInt("saverCycleMinutes", c.saverCycleMinutes)
+            .putBoolean("weatherTown", c.weatherTown)
+            .putBoolean("cover", c.cover)
+            .putString("keepPlaying", AppLists.save(c.keepPlaying))
+            .putString("hidden", AppLists.save(c.hidden))
             .apply()
     }
 }

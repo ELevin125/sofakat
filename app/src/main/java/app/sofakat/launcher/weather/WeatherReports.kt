@@ -35,6 +35,11 @@ object WeatherReports {
     /** The latest reading, which may be old: check [isShowable] before showing it. */
     val weather: StateFlow<Weather?> = _weather
 
+    private val _place = MutableStateFlow<Place?>(null)
+    private var placeLoaded = false
+    /** A town chosen in settings, or null to use the box's location. */
+    val place: StateFlow<Place?> = _place
+
     // A coroutine is a lightweight background task. This one wakes every few minutes and
     // fetches when the reading is due, so a sleeping box catches up as soon as it wakes.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -44,11 +49,12 @@ object WeatherReports {
     private const val PREFS = "weather"
     private const val CHECK_EVERY_MS = 5 * 60_000L
 
-    /** Safe to call often. Does nothing until location is allowed. */
+    /** Safe to call often. Does nothing until location is allowed or a town is chosen. */
     fun start(context: Context) {
         val app = context.applicationContext
         if (_weather.value == null) _weather.value = load(prefs(app))
-        if (!hasLocationPermission(app) || loop?.isActive == true) return
+        place(app)
+        if ((!hasLocationPermission(app) && _place.value == null) || loop?.isActive == true) return
         loop = scope.launch {
             while (true) {
                 val due = _weather.value.needsRefresh(System.currentTimeMillis())
@@ -63,16 +69,54 @@ object WeatherReports {
     fun hasLocationPermission(context: Context) =
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    private suspend fun refresh(context: Context) {
-        val place = location(context) ?: run {
-            Log.i("Sofakat", "No location yet, so no weather")
-            return
+    /** Loads the chosen town the first time. */
+    fun place(context: Context): StateFlow<Place?> {
+        if (!placeLoaded) {
+            placeLoaded = true
+            val p = prefs(context)
+            if (p.contains("chosenName")) {
+                _place.value = Place(
+                    p.getString("chosenName", "").orEmpty(),
+                    p.getFloat("chosenLatitude", 0f).toDouble(),
+                    p.getFloat("chosenLongitude", 0f).toDouble(),
+                )
+            }
         }
+        return _place
+    }
+
+    /** Uses [place] for the weather from now on, or the box's location if null, and fetches straight away. */
+    fun choosePlace(context: Context, place: Place?) {
+        val app = context.applicationContext
+        _place.value = place
+        placeLoaded = true
+        val edit = prefs(app).edit()
+        if (place == null) {
+            edit.remove("chosenName").remove("chosenLatitude").remove("chosenLongitude")
+        } else {
+            edit.putString("chosenName", place.name)
+                .putFloat("chosenLatitude", place.latitude.toFloat())
+                .putFloat("chosenLongitude", place.longitude.toFloat())
+        }
+        edit.apply()
+        scope.launch { refresh(app) }
+        start(app)
+    }
+
+    private suspend fun refresh(context: Context) {
+        val chosen = _place.value
+        val (rawLatitude, rawLongitude) = chosen?.let { it.latitude to it.longitude }
+            ?: location(context)?.let { it.latitude to it.longitude }
+            ?: run {
+                Log.i("Sofakat", "No location yet, so no weather")
+                return
+            }
         triedPlace = true
-        val latitude = coarse(place.latitude)
-        val longitude = coarse(place.longitude)
+        val latitude = coarse(rawLatitude)
+        val longitude = coarse(rawLongitude)
         try {
-            val weather = fetch(latitude, longitude).copy(place = placeName(context, latitude, longitude))
+            val name = chosen?.name ?: placeName(context, latitude, longitude)
+            val weather = fetch(latitude, longitude).copy(place = name)
             _weather.value = weather
             save(prefs(context), weather)
         } catch (e: Exception) {
@@ -82,8 +126,9 @@ object WeatherReports {
     }
 
     /** The last known network location, or a fresh one. Phase 1 found it accurate to about 2 km. */
-    @SuppressLint("MissingPermission") // checked in start()
+    @SuppressLint("MissingPermission") // checked first
     private suspend fun location(context: Context): Location? {
+        if (!hasLocationPermission(context)) return null
         val manager = context.getSystemService(LocationManager::class.java)
         val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.FUSED_PROVIDER)
             .filter { manager.isProviderEnabled(it) }

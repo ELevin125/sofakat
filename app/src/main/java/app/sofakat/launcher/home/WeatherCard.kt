@@ -49,7 +49,7 @@ fun rememberShowableWeather(latest: Weather?): Weather? {
 
 /** DESIGN.md "Weather": town, temperature, condition and today's range, with an icon on a scallop. */
 @Composable
-fun WeatherCard(weather: Weather, modifier: Modifier = Modifier) {
+fun WeatherCard(weather: Weather, showTown: Boolean = true, modifier: Modifier = Modifier) {
     val palette = LocalPalette.current
     val condition = weather.condition
     Row(
@@ -63,7 +63,7 @@ fun WeatherCard(weather: Weather, modifier: Modifier = Modifier) {
         val secondary = palette.onSurfaceVariant.color
         Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
             // Always takes its line, so the card doesn't change shape when the name is missing.
-            Label(weather.place.ifEmpty { " " }, 12.5.sp, secondary, weight = 500)
+            Label(weather.place.takeIf { showTown }.orEmpty().ifEmpty { " " }, 12.5.sp, secondary, weight = 500)
             // The font's own line is much taller than its digits, so the temperature gets a box
             // the height of the digits and spills its empty top and bottom outside it.
             Box(Modifier.height(36.dp), contentAlignment = Alignment.CenterStart) {

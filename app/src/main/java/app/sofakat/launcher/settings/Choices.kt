@@ -1,5 +1,7 @@
 package app.sofakat.launcher.settings
 
+import app.sofakat.launcher.media.BackgroundPlay
+
 /** How the date under the clock looks (DESIGN.md "Date"). Selecting the tile steps through these. */
 enum class DateStyle(val label: String) {
     DAY("Day"), WEEK("Week"), MONTH("Month"), OFF("Off");
@@ -25,6 +27,14 @@ data class Choices(
     val saverNowPlaying: Boolean = true,
     /** Minutes between wallpapers in the screensaver; 0 keeps the chosen one. */
     val saverCycleMinutes: Int = 15,
+    /** The town's name on the weather card. */
+    val weatherTown: Boolean = true,
+    /** The album cover, tinted, behind the now-playing card. */
+    val cover: Boolean = true,
+    /** Apps that Home leaves playing behind it, by package name (DECISIONS.md). */
+    val keepPlaying: List<String> = BackgroundPlay.DEFAULT,
+    /** Apps left out of All apps, by package name. */
+    val hidden: List<String> = emptyList(),
 ) {
     /** A new wallpaper brings its own colours, so the colour goes back to its default. */
     fun withWallpaper(name: String) = if (name == wallpaper) this else copy(wallpaper = name, colour = null)

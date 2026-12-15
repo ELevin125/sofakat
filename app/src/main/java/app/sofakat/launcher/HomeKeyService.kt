@@ -1,5 +1,6 @@
 package app.sofakat.launcher
 
+import app.sofakat.launcher.settings.LauncherSettings
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.os.SystemClock
@@ -49,7 +50,8 @@ class HomeKeyService : AccessibilityService() {
             overlay.reset()
             return true
         }
-        if (BackgroundPlay.showOverlay(MediaSessions.playback.value) && frontPackage != packageName) {
+        val keepPlaying = LauncherSettings.choices(this).value?.keepPlaying ?: BackgroundPlay.DEFAULT
+        if (BackgroundPlay.showOverlay(MediaSessions.playback.value, keepPlaying) && frontPackage != packageName) {
             try {
                 overlay.show(frontPackage)
                 return true

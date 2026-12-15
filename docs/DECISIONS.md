@@ -14,6 +14,9 @@
 | Sofakat's settings set when the screensaver starts | That's Android's screen timeout, shared with any screensaver. Changing it, and choosing the screensaver, uses the secure-settings permission from INSTALL.md step 6. |
 | Music on Home keeps the screen awake and shows music mode after a minute | Tested: Android's screensaver opens as a screen of its own, which sends YouTube to the background and pauses the music, and it ends up hidden behind the overlay. Music mode is drawn inside the home screen instead, so nothing changes underneath. Automatic rather than a button, Emil's call. |
 | The screensaver can change wallpaper; the home screen doesn't | A home screen that changes colour under you feels unsettled. |
+| The idle music screen is music mode, the screensaver's layout | Replaces the earlier plan for a larger card over the clock and wallpaper. Emil's call after trying it: one look for both. |
+| Weather can use a town picked by name instead of the box's location | For when location is off or wrong. Open-Meteo's geocoding needs no key, like the forecast. |
+| Which apps keep playing behind Home is a setting | YouTube Music, Spotify and YouTube by default. Any app can be added, for players that aren't on the list. |
 | The dock holds at most 7 apps | With more, the dock wouldn't fit across the screen once a focused pill opens to show its name. |
 | Day indicator under the clock by default | Emil's pick. Week strip and month grid are options in settings. They go under the clock because a month grid in the top-right would be too small to read. |
 | Public holidays are dots on the week and month options | Built in, so there's no account to link. |

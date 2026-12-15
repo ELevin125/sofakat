@@ -1,5 +1,10 @@
 package app.sofakat.launcher.settings
 
+import app.sofakat.launcher.weather.WeatherReports
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import android.net.Uri
@@ -128,6 +133,9 @@ fun SettingsPanel(
             SettingsPage.DOCK -> "Dock"
             SettingsPage.ADD_TO_DOCK -> "Add to the dock"
             SettingsPage.SCREENSAVER -> "Screensaver"
+            SettingsPage.WEATHER -> "Weather"
+            SettingsPage.MUSIC -> "Music"
+            SettingsPage.HIDDEN_APPS -> "Hidden apps"
         }
         Row(
             Modifier.fillMaxWidth().padding(start = RING_GAP),
@@ -144,6 +152,9 @@ fun SettingsPanel(
             SettingsPage.DOCK -> DockPage(choices.dock, dockApps, nav)
             SettingsPage.ADD_TO_DOCK -> AddToDockPage(choices.dock, allApps, nav)
             SettingsPage.SCREENSAVER -> ScreensaverPage(choices, actions)
+            SettingsPage.WEATHER -> WeatherPage(choices)
+            SettingsPage.MUSIC -> MusicPage(choices, allApps)
+            SettingsPage.HIDDEN_APPS -> HiddenAppsPage(choices, allApps)
         }
     }
 }
@@ -152,7 +163,8 @@ fun SettingsPanel(
 private fun MainPage(choices: Choices, nav: SettingsNav, actions: HomeActions) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.tryFocus() }
-    Column {
+    // More rows than fit above the dock's place, so the list scrolls with focus.
+    Column(Modifier.heightIn(max = 372.dp).verticalScroll(rememberScrollState())) {
         MenuRow(
             "Wallpaper & style",
             Wallpapers.displayName(choices.wallpaper),
@@ -165,7 +177,19 @@ private fun MainPage(choices: Choices, nav: SettingsNav, actions: HomeActions) {
             if (AndroidScreensaver.isOurs(context)) "On, after ${SaverOptions.label(AndroidScreensaver.startAfterMinutes(context))}" else "Off"
         }
         MenuRow("Screensaver", saver) { nav.open(SettingsPage.SCREENSAVER) }
+        val town by WeatherReports.place(context).collectAsState()
+        MenuRow("Weather", town?.name ?: "The box's location") { nav.open(SettingsPage.WEATHER) }
+        val keep = choices.keepPlaying.size
+        MenuRow("Music", if (keep == 1) "1 app keeps playing behind Home" else "$keep apps keep playing behind Home") {
+            nav.open(SettingsPage.MUSIC)
+        }
+        MenuRow("Hidden apps", if (choices.hidden.isEmpty()) "None" else "${choices.hidden.size} hidden") {
+            nav.open(SettingsPage.HIDDEN_APPS)
+        }
         MenuRow("Android settings", "Network, display, apps and more") { actions.openAndroidSettings() }
+        // Open-Meteo's free use asks for this credit (PLAN.md).
+        val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() }
+        MenuRow("About", "Sofakat ${version.orEmpty()} · Weather data by Open-Meteo.com") {}
     }
 }
 
