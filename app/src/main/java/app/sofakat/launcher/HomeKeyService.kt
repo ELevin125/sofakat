@@ -8,6 +8,7 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import app.sofakat.launcher.media.BackgroundPlay
 import app.sofakat.launcher.media.MediaSessions
+import app.sofakat.launcher.weather.WeatherReports
 
 /**
  * Makes Home open Sofakat instead of Google TV's home screen.
@@ -30,6 +31,8 @@ class HomeKeyService : AccessibilityService() {
     override fun onServiceConnected() {
         overlay = MusicOverlay(this)
         MediaSessions.start(this)
+        // Keeps the weather fresh while other apps are in front too.
+        WeatherReports.start(this)
         // Shortly after the box starts, show our home instead of Google's.
         if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) openHome("start-up")
     }

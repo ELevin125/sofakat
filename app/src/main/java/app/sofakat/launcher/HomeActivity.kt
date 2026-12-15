@@ -1,11 +1,13 @@
 package app.sofakat.launcher
 
+import android.Manifest
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +18,7 @@ import app.sofakat.launcher.home.FocusTarget
 import app.sofakat.launcher.home.HomeActions
 import app.sofakat.launcher.home.HomeContent
 import app.sofakat.launcher.media.MediaSessions
+import app.sofakat.launcher.weather.WeatherReports
 
 /**
  * The home screen as a normal full-screen app. The key service brings it to the front
@@ -28,8 +31,14 @@ class HomeActivity : ComponentActivity(), HomeActions {
     private var focusTarget by mutableStateOf(FocusTarget("", 0))
     private var refreshKey by mutableIntStateOf(0)
 
+    // Android's permission dialog. Its answer comes back here; a yes starts the weather.
+    private val askLocation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (allowed) WeatherReports.start(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        askForLocationOnce()
         setContent {
             // Back closes All apps. On the home screen itself it does nothing, like any launcher.
             BackHandler { if (allAppsOpen) closeAllApps() }
@@ -42,6 +51,7 @@ class HomeActivity : ComponentActivity(), HomeActions {
         SelfRepair.ensureHomeServiceOn(this)
         // Usually started by MediaListener already; this covers access being switched on later.
         MediaSessions.start(this)
+        WeatherReports.start(this)
         refreshKey++
         focusLastApp()
     }
@@ -51,6 +61,18 @@ class HomeActivity : ComponentActivity(), HomeActions {
         super.onNewIntent(intent)
         allAppsOpen = false
         focusLastApp()
+    }
+
+    /**
+     * The weather needs the box's rough location. Asked once, on first launch; after a no, the
+     * card stays empty until settings can search for a town instead (PLAN.md).
+     */
+    private fun askForLocationOnce() {
+        if (WeatherReports.hasLocationPermission(this)) return
+        val prefs = getSharedPreferences("sofakat", MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_ASKED_LOCATION, false)) return
+        prefs.edit().putBoolean(KEY_ASKED_LOCATION, true).apply()
+        askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
     }
 
     private fun focusLastApp() {
@@ -95,3 +117,5 @@ class HomeActivity : ComponentActivity(), HomeActions {
         MediaSessions.stop()
     }
 }
+
+private const val KEY_ASKED_LOCATION = "askedLocation"

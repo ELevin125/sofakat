@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontFamily
 import app.sofakat.launcher.apps.Apps
 import app.sofakat.launcher.apps.InstalledApp
 import app.sofakat.launcher.media.MediaSessions
+import app.sofakat.launcher.weather.WeatherReports
 import app.sofakat.launcher.theme.Palette
 import app.sofakat.launcher.theme.Palettes
 import app.sofakat.launcher.theme.SofakatTheme
@@ -38,6 +39,7 @@ fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, focus: FocusTarget, actio
         value = withContext(Dispatchers.Default) { Apps.installedDock(context) }
     }
     val playback by MediaSessions.playback.collectAsState()
+    val weather by WeatherReports.weather.collectAsState()
 
     SofakatTheme(look.palette, look.fonts) {
         HomeScreen(
@@ -47,6 +49,7 @@ fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, focus: FocusTarget, actio
             allAppsOpen = allAppsOpen,
             focus = focus,
             playback = playback,
+            weather = weather,
             actions = actions,
         )
     }

@@ -50,6 +50,7 @@ import app.sofakat.launcher.R
 import app.sofakat.launcher.apps.DockApp
 import app.sofakat.launcher.apps.InstalledApp
 import app.sofakat.launcher.media.Playback
+import app.sofakat.launcher.weather.Weather
 import app.sofakat.launcher.theme.Label
 import app.sofakat.launcher.theme.LocalPalette
 import app.sofakat.launcher.theme.color
@@ -94,10 +95,12 @@ fun HomeScreen(
     allAppsOpen: Boolean,
     focus: FocusTarget,
     playback: Playback?,
+    weather: Weather?,
     actions: HomeActions,
 ) {
     val palette = LocalPalette.current
     val shownPlayback = rememberShownPlayback(playback)
+    val shownWeather = rememberShowableWeather(weather)
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (wallpaper != null) {
             Image(wallpaper, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -112,9 +115,18 @@ fun HomeScreen(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(start = 48.dp, end = 48.dp, bottom = 27.dp),
             )
         } else {
-            // Weather and now playing (Phase 3) will sit on the right; their space stays empty until then.
             ClockAndDate(refreshKey = focus.key, modifier = Modifier.padding(start = 48.dp, top = 34.dp))
-            // Nothing playing leaves the space empty (DESIGN.md). The card fades in and out;
+            // Weather is anchored just above the dock and music appears above it, so neither
+            // moves when the other comes or goes (DESIGN.md). An empty one leaves its space empty.
+            AnimatedVisibility(
+                visible = shownWeather != null,
+                enter = fadeIn(tween(220)),
+                exit = fadeOut(tween(180)),
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 313.dp, end = 48.dp),
+            ) {
+                shownWeather?.let { WeatherCard(it) }
+            }
+            // The card fades in and out;
             // while it fades out it keeps showing the last song.
             var lastShown by remember { mutableStateOf(shownPlayback) }
             if (shownPlayback != null) lastShown = shownPlayback
@@ -122,7 +134,7 @@ fun HomeScreen(
                 visible = shownPlayback != null,
                 enter = fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.94f),
                 exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.94f),
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 300.dp, end = 48.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 168.dp, end = 48.dp),
             ) {
                 lastShown?.let { NowPlayingCard(playback = it, actions = actions) }
             }

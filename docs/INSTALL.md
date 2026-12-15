@@ -20,7 +20,13 @@ Settings → Privacy → Special app access → Notification access → Sofakat 
 
 Android only lets apps with notification access see what's playing, for the now-playing card. Sofakat ignores the notifications themselves.
 
-## 4. Optional: let Sofakat repair itself
+## 4. Allow location, for the weather
+
+The first time Sofakat opens, Android asks whether it may use the TV's location. Choose Allow. Sofakat sends only a rough position, to about a kilometre, to Open-Meteo for the weather.
+
+If you said no, it won't ask again. Allow it later in Settings → Apps → Sofakat → Permissions → Location. Without it the weather card stays empty.
+
+## 5. Optional: let Sofakat repair itself
 
 If Sofakat is force-closed, Android switches its Home service off, and Home goes to Google TV until step 2 is done again. With this permission Sofakat switches it back on by itself within a few seconds.
 
