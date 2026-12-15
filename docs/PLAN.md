@@ -1,0 +1,131 @@
+# Plan
+
+Each phase ends with something to look at on the TV. Phase 1 decides how the rest is built, so don't skip it.
+
+## Phase 0: read facts off the box
+
+The TV is a QLED Mini LED.
+
+Turn on developer mode on the box: in Settings, find the About page and press the build entry seven times. Then enable USB or wireless debugging. Menu names vary. Connect with `adb connect <box-ip>` (some versions need `adb pair` first).
+
+```
+adb shell getprop ro.product.model
+adb shell getprop ro.build.version.release
+adb shell getprop ro.build.version.sdk
+adb shell getprop ro.product.cpu.abilist
+adb shell wm size
+adb shell wm density
+adb shell pm list packages | grep -iE "youtube|launcher|crunchyroll|amazon"
+```
+
+Then start a song in YouTube Music on the TV and run:
+
+```
+adb shell dumpsys media_session
+```
+
+This shows whether YouTube Music shares the title, artist and position, before we write any code.
+
+## Phase 1: test app
+
+One plain screen that logs what happens. It answers these questions:
+
+| # | Question | Pass | Result |
+| --- | --- | --- | --- |
+| 1 | Does our service see the remote's Home button? | The key is logged and Google TV doesn't appear | |
+| 2 | Does music keep playing under our screen? | Plays for 30 minutes with our screen on top | |
+| 3 | Can the remote control our screen without pausing YouTube? | D-pad moves our focus, music continues | |
+| 4 | Can we read and control the song? | Title and artist show; play, pause and skip work | |
+| 5 | Can we open another app from our screen? | Crunchyroll opens and our screen goes away | |
+| 6 | Is it smooth? | Focus movement looks smooth with a video playing underneath | |
+| 7 | Does it come back after a restart? | Service is running and Home works without opening the app | |
+| 8 | Which settings pages can we open? | Try main, network, Bluetooth, display and sound | |
+
+### How it works
+
+- **Home button:** an accessibility service that filters keys. Other open-source projects report that this sees the key before the Home app does. At least one Xiaomi TV remote sends `KEYCODE_ALL_APPS` instead of `KEYCODE_HOME`, so log every key code and test with the real remote.
+- **Drawing over YouTube Music:** the service adds a full-screen window of type `TYPE_ACCESSIBILITY_OVERLAY`. YouTube Music is never left, so Android still treats it as on screen.
+- **Remote input:** try two versions. In the first, our window takes focus normally. If YouTube pauses when it loses focus, use the second: our window takes no focus, and the service passes D-pad keys to it.
+- **Song info:** a notification listener service, which gives access to the active media sessions.
+
+Compose inside a service window needs its own lifecycle, saved-state and view-model owners. A plain Android view is fine for the test app.
+
+### Setup notes
+
+- Turn off Projectivy's override first, so the two don't compete for Home.
+- Read the current `enabled_accessibility_services` value before changing it over ADB. Writing it replaces the whole list.
+- Filtering keys can break hold-to-repeat for volume on some firmware. Check it.
+
+### If something fails
+
+| Fails | Then |
+| --- | --- |
+| 1, Home button | Try setting our app as the home activity over ADB. Failing that, detect Google's launcher opening and open ours on top. That leaves YouTube Music, so the music feature is lost. |
+| 2, music under our screen | Build the launcher without it. Test casting from a phone as a substitute. SmartTube has background audio, but it's unofficial and shipped malware in some official releases in late 2025. |
+| 4, song info | Show only the app name and playback controls, or hide the widget. |
+| 6, smoothness | Drop animations while music plays, and ask YouTube for lower video quality by hand. |
+
+## Phase 2: home screen
+
+Project setup with the package name `app.sofakat.launcher`, theme, wallpaper, clock, date and dock, as an ordinary home app. Then boot start and the Home button from Phase 1.
+
+Done when it can replace Projectivy for a day.
+
+## Phase 3: widgets and screens
+
+Weather, now playing, all apps, Wallpaper & style, then the full settings screen. First-run setup walks through the accessibility and notification permissions, with a check that each is really on.
+
+Weather can use Open-Meteo: no key, free for non-commercial use, and it asks for attribution. Cache the last result so the card isn't empty when offline.
+
+## Phase 4: music mode
+
+Home press while music plays shows the overlay instead of switching apps. Add the idle music screen. Opening any other app closes the overlay, and the music stops, which is expected.
+
+The home screen must be one shared UI used by both the normal activity and the overlay. Plan for that in Phase 2.
+
+## Phase 5: updates
+
+1. Pushing a version tag makes GitHub Actions build, sign and attach the APK to a release.
+2. The launcher checks once a day and downloads a newer version.
+3. It installs while the TV is idle, never during playback.
+
+On Android 12 and up an app can update itself without a prompt if it holds `UPDATE_PACKAGES_WITHOUT_USER_ACTION` and `REQUEST_INSTALL_PACKAGES` and targets a recent enough SDK. The first install, and possibly the first update, needs approval.
+
+- **Back up the signing key in two places.** Losing it means uninstalling and starting over.
+- Verify the download's checksum and signature before installing.
+- Check that the accessibility service is still on after an update.
+
+**Google's developer verification** starts rolling out worldwide in January 2027. Apps from unregistered developers will need extra steps to install. Free hobbyist accounts cover up to 50 devices with no ID, and ADB installs aren't affected. How it treats TV boxes and silent updates wasn't confirmed, so register early and test.
+
+## Risks
+
+| Risk | What we do about it |
+| --- | --- |
+| A Google TV update breaks the Home override. Projectivy users reported this in 2026. | Keep Google's launcher as the fallback, and keep the override in one small class |
+| A bad build breaks the home screen | Test on an emulator first; keep the previous APK to reinstall |
+| 2 GB of RAM and video decoding underneath | No blur, wallpapers scaled to 1080p in memory, animations only on focus |
+| The accessibility service turns itself off | Check on start and show a clear prompt |
+
+## Tools
+
+Android Studio, a TV emulator and ADB. In December 2026 the stable Compose for TV versions were `androidx.tv:tv-material:1.1.0` and `tv-foundation:1.0.0`. The `TvLazy*` layouts are deprecated, so use the normal Compose lazy layouts. Check for newer versions at setup.
+
+Decide the minimum Android version after Phase 0. One box means we can target exactly what it runs.
+
+## References
+
+Checked on 15 December 2026.
+
+- Box specs: https://www.mi.com/uk/product/xiaomi-tv-box-s-3rd-gen/
+- Home button on Google TV, including the Xiaomi key code: https://mustafa.net/2026/11/01/replace-google-tv-launcher-without-root/
+- Small open-source key remapper to learn from: https://github.com/Forger7/tv-key
+- Open-source TV launcher with a Home key service: https://github.com/Gathin23/cleanyourtv
+- Volume hold problem with key filtering: https://github.com/Gathin23/cleanyourtv/pull/770
+- Why audio continues under an overlay: https://applass.com/blog/play-video-with-screen-off-android
+- YouTube background play is mobile only: https://support.google.com/youtubemusic/answer/6308244
+- Google doesn't allow media picture-in-picture on TV: https://developer.android.com/training/tv/get-started/multitasking
+- YouTube song info read on a Google TV Streamer: https://github.com/Harrypulvirenti/Fire2MQTT/issues/41
+- Google TV update and Projectivy: https://www.androidauthority.com/google-tv-update-blocks-projectivy-override-3649445
+- Developer verification: https://www.heise.de/en/news/Starting-January-2027-Google-expands-Android-developer-verification-worldwide-11534186.html
+- Compose for TV releases: https://developer.android.com/jetpack/androidx/releases/tv
+- Weather: https://open-meteo.com/en/terms

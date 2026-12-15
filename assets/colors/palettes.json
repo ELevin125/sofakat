@@ -1,0 +1,135 @@
+{
+  "about": "Dark Material 3 tonal-spot schemes (contrast 0) generated from each wallpaper with material-color-utilities. \"default\" is the zero-based index of the option used in the mockup.",
+  "wallpapers": {
+    "dusk-coast": {
+      "default": 1,
+      "options": [
+        {
+          "seed_approx": "#4d2d61",
+          "primary": "#e0b8f6",
+          "onPrimary": "#422356",
+          "onPrimaryContainer": "#f4d9ff",
+          "secondaryContainer": "#4f4255",
+          "onSecondaryContainer": "#efdcf5",
+          "tertiary": "#f4b7b9",
+          "onTertiary": "#4c2527",
+          "tertiaryContainer": "#663b3d",
+          "surfaceContainer": "#221e24",
+          "surfaceContainerHighest": "#383339",
+          "onSurface": "#e9e0e7",
+          "onSurfaceVariant": "#cdc3ce"
+        },
+        {
+          "seed_approx": "#833b63",
+          "primary": "#fab1d9",
+          "onPrimary": "#511d3e",
+          "onPrimaryContainer": "#ffd8ea",
+          "secondaryContainer": "#58404c",
+          "onSecondaryContainer": "#fcd9e9",
+          "tertiary": "#f3ba9d",
+          "onTertiary": "#4a2713",
+          "tertiaryContainer": "#653d27",
+          "surfaceContainer": "#251e21",
+          "surfaceContainerHighest": "#3b3236",
+          "onSurface": "#eddfe4",
+          "onSurfaceVariant": "#d3c2c9"
+        },
+        {
+          "seed_approx": "#b76463",
+          "primary": "#ffb3b2",
+          "onPrimary": "#561d20",
+          "onPrimaryContainer": "#ffdad9",
+          "secondaryContainer": "#5d3f3f",
+          "onSecondaryContainer": "#ffdad9",
+          "tertiary": "#e4c18d",
+          "onTertiary": "#422c05",
+          "tertiaryContainer": "#5a4319",
+          "surfaceContainer": "#271d1d",
+          "surfaceContainerHighest": "#3d3232",
+          "onSurface": "#f0dedd",
+          "onSurfaceVariant": "#d7c1c1"
+        },
+        {
+          "seed_approx": "#efb18b",
+          "primary": "#ffb689",
+          "onPrimary": "#512300",
+          "onPrimaryContainer": "#ffdbc8",
+          "secondaryContainer": "#5c4130",
+          "onSecondaryContainer": "#ffdbc8",
+          "tertiary": "#cbc992",
+          "onTertiary": "#323209",
+          "tertiaryContainer": "#49491e",
+          "surfaceContainer": "#261e19",
+          "surfaceContainerHighest": "#3d332d",
+          "onSurface": "#f0dfd7",
+          "onSurfaceVariant": "#d7c2b8"
+        }
+      ]
+    },
+    "rainy-desk": {
+      "default": 0,
+      "options": [
+        {
+          "seed_approx": "#18343d",
+          "primary": "#84d2e7",
+          "onPrimary": "#003640",
+          "onPrimaryContainer": "#acedff",
+          "secondaryContainer": "#334a51",
+          "onSecondaryContainer": "#cee7ef",
+          "tertiary": "#bfc4eb",
+          "onTertiary": "#282f4d",
+          "tertiaryContainer": "#3f4565",
+          "surfaceContainer": "#1b2022",
+          "surfaceContainerHighest": "#303638",
+          "onSurface": "#dee3e5",
+          "onSurfaceVariant": "#bfc8cb"
+        },
+        {
+          "seed_approx": "#b77270",
+          "primary": "#ffb3b0",
+          "onPrimary": "#571d1e",
+          "onPrimaryContainer": "#ffdad8",
+          "secondaryContainer": "#5d3f3e",
+          "onSecondaryContainer": "#ffdad8",
+          "tertiary": "#e3c28c",
+          "onTertiary": "#412d05",
+          "tertiaryContainer": "#5a4319",
+          "surfaceContainer": "#271d1d",
+          "surfaceContainerHighest": "#3d3232",
+          "onSurface": "#f0dedd",
+          "onSurfaceVariant": "#d7c1c0"
+        },
+        {
+          "seed_approx": "#f3d598",
+          "primary": "#e8c26c",
+          "onPrimary": "#3f2e00",
+          "onPrimaryContainer": "#ffdf9d",
+          "secondaryContainer": "#52452a",
+          "onSecondaryContainer": "#f4e0bb",
+          "tertiary": "#b0cfaa",
+          "onTertiary": "#1d361c",
+          "tertiaryContainer": "#334d31",
+          "surfaceContainer": "#231f17",
+          "surfaceContainerHighest": "#39342b",
+          "onSurface": "#ebe1d4",
+          "onSurfaceVariant": "#d0c5b4"
+        },
+        {
+          "seed_approx": "#636e64",
+          "primary": "#9ed49d",
+          "onPrimary": "#043912",
+          "onPrimaryContainer": "#b9f0b7",
+          "secondaryContainer": "#3a4b39",
+          "onSecondaryContainer": "#d4e8d0",
+          "tertiary": "#a1ced6",
+          "onTertiary": "#00363c",
+          "tertiaryContainer": "#1f4d53",
+          "surfaceContainer": "#1c211b",
+          "surfaceContainerHighest": "#313630",
+          "onSurface": "#e0e4db",
+          "onSurfaceVariant": "#c2c9bd"
+        }
+      ]
+    }
+  }
+}

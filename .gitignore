@@ -1,0 +1,33 @@
+# Gradle and Android build output
+.gradle/
+build/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+output-metadata.json
+
+# Local machine config (SDK path etc.)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.kotlin/
+
+# Signing keys and their passwords: never commit these
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# Logs and OS clutter
+*.log
+.DS_Store
+
+# Wallpaper script leftovers
+__pycache__/
+*.pyc

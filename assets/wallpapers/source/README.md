@@ -1,0 +1,1 @@
+Run in this folder: `python3 dusk-coast.py && python3 rainy-desk.py && python3 film_finish.py`. Needs `numpy`, `pillow` and `playwright` with Chromium. Writes the SVGs, then JPGs with bloom, grain and vignette.

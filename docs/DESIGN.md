@@ -1,0 +1,88 @@
+# Design
+
+Screenshots are in `../screenshots`. The clickable version is `../mockup/index.html`.
+
+## Units
+
+The mockup is 1920 x 1080 px. Android TV normally lays out a 1080p UI at 960 x 540 dp, so **divide every px value here by 2 to get dp or sp**. Check the box's real density in Phase 0. Everything stays at least 96 px from the sides and 54 px from the top and bottom.
+
+## Home screen
+
+| Element | Position and size (px) | Details |
+| --- | --- | --- |
+| Wallpaper | Full screen, crop to fill | No scrim |
+| Clock | Left 96, top 68 | Hours over minutes. 248 px, weight 800, line height 0.82, letter spacing -0.04 em. Colour `onPrimaryContainer` |
+| Date | Left 96, 30 below the clock | Day indicator by default, with week and month as options. See below |
+| Status pill | Right 96, top 68, height 60 | Wi-Fi and Bluetooth. Radius 30 |
+| Weather | Left 1424, top 392, 400 x 188 | Radius 48. Temperature 88 px bold, two 25 px lines, icon on a 132 px scallop |
+| Now playing | Left 1424, top 600, 400 x 270 | Radius 48. 92 px art with radius 28, title 30 px bold, artist 25 px, wavy progress, three controls |
+| Dock | Centred, bottom 54, height 136 | Radius 68, side padding 22, gap 18 |
+
+If a widget is off or has nothing to show, leave its space empty. Don't move the others.
+
+### Date
+
+- **Day indicator (default):** a pill, height 60, radius 30, `surfaceContainer`. A 46 px `primary` circle with the date in 24 px bold, then the day name in 28 px medium. Padding 8 left, 28 right, gap 14.
+- **Week strip (option):** 356 wide, radius 44, padding 14 top, 24 sides, 18 bottom. Monday first. A row of day letters, then dates.
+- **Month (option):** 356 wide, radius 48, padding 22 top, 24 sides, 20 bottom. Month name and year, day letters, then five or six rows.
+- Week and month use 44 px cells and 24 px text. Today is a filled `primary` square with radius 16. Past days use `onSurfaceVariant`.
+- South African public holidays get an 8 px `tertiary` dot. When a holiday falls on a Sunday, the Monday is also a holiday. Good Friday and Family Day move with Easter, so calculate them.
+- Six-row months must still clear the dock.
+
+### Dock
+
+- App pills are 132 x 96 with radius 48. The focused pill grows to fit its name (32 px bold, 50 px icon, 18 px gap), its radius drops to 34, and it turns `primary`.
+- A 3 x 56 px divider separates apps from the two tool buttons, which are 96 x 96.
+- On load, focus starts on the last app used, or YouTube Music the first time.
+
+## Other screens
+
+**All apps.** Wallpaper dims under a 62% `surfaceContainer` layer. The sheet is inset 96 at the sides and 54 at the bottom, with radius 72 and padding 52 top, 64 elsewhere. Seven columns of 148 px circles with 28 px labels, 56 px between rows. The focused circle becomes a rounded square (radius 46), scales to 1.14 and turns `primary`.
+
+**Wallpaper & style.** Panel 860 wide, left 480, bottom 54, radius 72. Two wallpaper thumbnails, four colour options and a toggle per widget. Changes apply immediately behind the panel.
+
+**Full settings (not drawn yet).** Same panel style. Contents: wallpaper, colour, widgets on/off, date style (day, week or month), weather location, dock apps and order, hidden apps, check for updates, and a last row that opens Android's settings.
+
+**Music playing.** After about a minute without input while music plays, hide the dock, weather and small music card. Show a larger card: right 96, bottom 72, 780 x 248, radius 64, 192 px scalloped art, title 50 px, artist 32 px. Clock, date and wallpaper stay. Any button brings the home screen back and does nothing else.
+
+## Colour
+
+Dark Material 3 only. `assets/colors/palettes.json` has four ready-made schemes per wallpaper and marks the default.
+
+| Use | Role |
+| --- | --- |
+| Dock, date, weather, sheets | `surfaceContainer` |
+| Pills, music card, app circles | `secondaryContainer`, with `onSecondaryContainer` on top |
+| Focus, today, play button, progress | `primary`, with `onPrimary` on top |
+| Clock, temperature, headings | `onPrimaryContainer` |
+| Album art placeholder, holiday dots | `tertiary`, with `onTertiary` on top |
+| Weather scallop | `tertiaryContainer`, icon in `tertiary` |
+| Off toggles, divider | `surfaceContainerHighest` |
+| Secondary text | `onSurfaceVariant` |
+
+For wallpapers added later, generate schemes on the box with a Material colour library (tonal spot, dark, standard contrast). Quantize a small copy, about 128 px wide. The supplied palettes were extracted just before a last touch-up of the rainy desk art, so a fresh extraction may differ slightly. Use the JSON values for the two supplied wallpapers.
+
+## Type
+
+Google Sans Flex, in `assets/fonts` (Latin characters, weights 1 to 1000, OFL licence). Use the full version from Google Fonts if song titles need other scripts, or let Android fall back to its own font. Song titles often will, so test with Japanese text.
+
+## Shapes and motion
+
+- **Scallop:** nine lobes. In a 100-unit box centred on zero, radius = 45 + 3.6 x cos(9 x angle). Used for weather, play button and large album art.
+- **Wavy progress:** 6 px stroke, amplitude 6 px, wavelength about 35 px. Remaining time is a straight line at 30% opacity. It goes flat when paused. Newer Material 3 versions include a wavy progress indicator, so check before drawing one.
+- **Focus changes:** width and corner radius over 260 ms, colour and scale over 220 ms. Never move the layout around a focused item apart from the dock pill.
+- **Respect Android's "remove animations" setting.**
+
+## Icons
+
+`assets/icons/android` has vector drawables and `assets/icons/svg` the same set as SVG. They're our own generic symbols, not the apps' logos.
+
+Most TV apps ship a wide banner instead of a themed icon. For apps without one of our icons, try the app's monochrome icon, then its normal icon inside the circle, then its first letter.
+
+## App icon
+
+A cat on a couch in front of the setting sun, in `assets/app-icon`. The `res/` folder can be copied straight into the Android project. It has an adaptive icon with a themed (monochrome) version, and the 320 x 180 banner that Android TV shows in app rows. Set the banner with `android:banner` in the manifest.
+
+## Wallpapers
+
+Two original scenes at 2560 x 1440, drawn for this project: `dusk-coast.jpg` and `rainy-desk.jpg`. The SVGs and scripts that made them are in `source/`. For new ones, keep the left 25%, the right 25% and the bottom 20% calm, because the UI sits there.
