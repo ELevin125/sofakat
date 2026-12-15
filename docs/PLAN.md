@@ -26,6 +26,30 @@ adb shell dumpsys media_session
 
 This shows whether YouTube Music shares the title, artist and position, before we write any code.
 
+### Results (15 December 2026)
+
+| Fact | Value |
+| --- | --- |
+| Model | `MiTV-AFMU0`, device `twilight`, Amlogic `s7d` |
+| Android | 14, SDK 34, Google TV. Build `V816.0.25.7.22.UZFAABX`, security patch 2025-06-01 |
+| CPU ABIs | `armeabi-v7a`, `armeabi` only (32-bit) |
+| Screen | Panel 3840 x 2160, UI overridden to 1920 x 1080 at density 320, so 960 x 540 dp. The "divide px by 2" rule in DESIGN.md holds |
+| RAM | 1.9 GB total, about 680 MB available while idle |
+| Home activity | `com.google.android.apps.tv.launcherx/.home.HomeActivity` |
+| Projectivy | `com.spocky.projengmenu`. Its accessibility service is the only one enabled, and it has a notification listener next to Google TV's |
+| Apps | `youtube.tv`, `youtube.tvmusic`, `crunchyroll.crunchyroid`, `amazon.amazonvideo.livingroom`, `netflix.ninja`. No Spotify or Plex |
+| Wireless debugging | Paired. The connect port changes whenever wireless debugging is toggled |
+
+**Media session while YouTube Music plays:**
+
+- The session belongs to **`com.google.android.youtube.tv`** (session tag `starboard`), not `youtube.tvmusic`. The resumed activity is also the YouTube app's `MainActivity`, though the `tvmusic` process is running. YouTube Music seems to play through the YouTube app's player.
+- Title and artist are shared: `description=<title>, <artist>, <album>`, five metadata keys.
+- State is `PLAYING` at speed 1.0. Position is a snapshot (0 at the last update) that the reader extrapolates from the update time, which is normal for media sessions.
+- Supported actions are 382: play, pause, skip next and previous, seek, rewind and fast-forward.
+- It is also the media button session, so it receives play/pause keys.
+
+So for Phase 1 and 4: detect music by the active media session, not by package name, and expect `youtube.tv` to be the app we must not leave. Telling music from an ordinary YouTube video may need the metadata or the task stack. Duration wasn't visible in `dumpsys`; Phase 1 reads it through the API.
+
 ## Phase 1: test app
 
 One plain screen that logs what happens. It answers these questions:

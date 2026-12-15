@@ -16,6 +16,7 @@
 | Launcher settings live in the launcher | Third-party apps can't add pages to Android's settings. Ours has one row that opens Android's settings. |
 | No burn-in protection | The TV is a QLED Mini LED, which doesn't have OLED-style burn-in. |
 | Google's launcher stays installed | It's the fallback if ours crashes. |
+| Min and target SDK 34 (Android 14) | Phase 0 showed the box runs Android 14, and there's only one box. |
 
 ## Rejected
 
@@ -34,6 +35,5 @@
 
 ## Open questions for Emil
 
-1. Exact box model and Android version. Phase 0 answers this.
-2. Public or private GitHub repo? A public repo makes the updater simpler, because it needs no access token on the box.
-3. Which town to use for weather.
+1. Public or private GitHub repo? A public repo makes the updater simpler, because it needs no access token on the box.
+2. Which town to use for weather.
