@@ -17,6 +17,10 @@
 | No burn-in protection | The TV is a QLED Mini LED, which doesn't have OLED-style burn-in. |
 | Google's launcher stays installed | It's the fallback if ours crashes. |
 | Min and target SDK 34 (Android 14) | Phase 0 showed the box runs Android 14, and there's only one box. |
+| Now playing follows any app's media session, not just YouTube Music | Spotify and others work for free. If an ordinary YouTube video shows up there, that's fine: desktop media widgets do the same. |
+| One Settings icon in the dock, in place of the palette icon | It opens the full launcher settings screen; Wallpaper & style becomes part of it. The mockup still shows the palette icon and the smaller panel. |
+| Selecting the Wi-Fi icon opens Android's network settings | Quicker than going through the settings screen. |
+| Weather location is chosen in settings, never hardcoded | Find it automatically if the box can give a location (Phase 1 checks this), otherwise search for a town by name. Either way it can be changed. |
 
 ## Rejected
 
@@ -28,12 +32,7 @@
 | Idea card, photo frame | Mocked up, not picked |
 | Desk cat | Dropped for now. Could return as an off-by-default option. Art is in `assets/later/` |
 
-## Proposed, not confirmed
-
-1. **One Settings icon in the dock** in place of the palette icon, opening a full launcher settings screen. The mockup still shows the palette icon and the smaller Wallpaper & style panel.
-2. **Wi-Fi icon opens network settings** when selected.
-
 ## Open questions for Emil
 
 1. Public or private GitHub repo? A public repo makes the updater simpler, because it needs no access token on the box.
-2. Which town to use for weather.
+2. Pressing Home while an ordinary YouTube video plays: show the overlay (the video's sound carries on underneath) or leave the app as usual? Decide after Phase 1.

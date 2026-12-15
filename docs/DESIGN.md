@@ -13,7 +13,7 @@ The mockup is 1920 x 1080 px. Android TV normally lays out a 1080p UI at 960 x 5
 | Wallpaper | Full screen, crop to fill | No scrim |
 | Clock | Left 96, top 68 | Hours over minutes. 248 px, weight 800, line height 0.82, letter spacing -0.04 em. Colour `onPrimaryContainer` |
 | Date | Left 96, 30 below the clock | Day indicator by default, with week and month as options. See below |
-| Status pill | Right 96, top 68, height 60 | Wi-Fi and Bluetooth. Radius 30 |
+| Status pill | Right 96, top 68, height 60 | Wi-Fi and Bluetooth. Radius 30. The Wi-Fi icon is focusable and opens Android's network settings |
 | Weather | Left 1424, top 392, 400 x 188 | Radius 48. Temperature 88 px bold, two 25 px lines, icon on a 132 px scallop |
 | Now playing | Left 1424, top 600, 400 x 270 | Radius 48. 92 px art with radius 28, title 30 px bold, artist 25 px, wavy progress, three controls |
 | Dock | Centred, bottom 54, height 136 | Radius 68, side padding 22, gap 18 |
@@ -32,16 +32,16 @@ If a widget is off or has nothing to show, leave its space empty. Don't move the
 ### Dock
 
 - App pills are 132 x 96 with radius 48. The focused pill grows to fit its name (32 px bold, 50 px icon, 18 px gap), its radius drops to 34, and it turns `primary`.
-- A 3 x 56 px divider separates apps from the two tool buttons, which are 96 x 96.
+- A 3 x 56 px divider separates apps from the two tool buttons, which are 96 x 96: All apps, then Settings (`settings` icon). The mockup's palette icon is out of date.
 - On load, focus starts on the last app used, or YouTube Music the first time.
 
 ## Other screens
 
 **All apps.** Wallpaper dims under a 62% `surfaceContainer` layer. The sheet is inset 96 at the sides and 54 at the bottom, with radius 72 and padding 52 top, 64 elsewhere. Seven columns of 148 px circles with 28 px labels, 56 px between rows. The focused circle becomes a rounded square (radius 46), scales to 1.14 and turns `primary`.
 
-**Wallpaper & style.** Panel 860 wide, left 480, bottom 54, radius 72. Two wallpaper thumbnails, four colour options and a toggle per widget. Changes apply immediately behind the panel.
+**Wallpaper & style.** Now a page of Full settings rather than its own dock button. Panel 860 wide, left 480, bottom 54, radius 72. Two wallpaper thumbnails, four colour options and a toggle per widget. Changes apply immediately behind the panel.
 
-**Full settings (not drawn yet).** Same panel style. Contents: wallpaper, colour, widgets on/off, date style (day, week or month), weather location, dock apps and order, hidden apps, check for updates, and a last row that opens Android's settings.
+**Full settings (not drawn yet).** Same panel style. Contents: wallpaper, colour, widgets on/off, date style (day, week or month), weather location (found automatically if the box allows, or searched by town name), dock apps and order, hidden apps, check for updates, and a last row that opens Android's settings.
 
 **Music playing.** After about a minute without input while music plays, hide the dock, weather and small music card. Show a larger card: right 96, bottom 72, 780 x 248, radius 64, 192 px scalloped art, title 50 px, artist 32 px. Clock, date and wallpaper stay. Any button brings the home screen back and does nothing else.
 

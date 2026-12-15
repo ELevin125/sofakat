@@ -48,7 +48,7 @@ This shows whether YouTube Music shares the title, artist and position, before w
 - Supported actions are 382: play, pause, skip next and previous, seek, rewind and fast-forward.
 - It is also the media button session, so it receives play/pause keys.
 
-So for Phase 1 and 4: detect music by the active media session, not by package name, and expect `youtube.tv` to be the app we must not leave. Telling music from an ordinary YouTube video may need the metadata or the task stack. Duration wasn't visible in `dumpsys`; Phase 1 reads it through the API.
+So for Phase 1 and 4: detect music by the active media session, not by package name, and expect `youtube.tv` to be the app we must not leave. Now playing doesn't try to tell music from an ordinary YouTube video (see `DECISIONS.md`). Duration wasn't visible in `dumpsys`; Phase 1 reads it through the API.
 
 ## Phase 1: test app
 
@@ -56,14 +56,24 @@ One plain screen that logs what happens. It answers these questions:
 
 | # | Question | Pass | Result |
 | --- | --- | --- | --- |
-| 1 | Does our service see the remote's Home button? | The key is logged and Google TV doesn't appear | |
-| 2 | Does music keep playing under our screen? | Plays for 30 minutes with our screen on top | |
-| 3 | Can the remote control our screen without pausing YouTube? | D-pad moves our focus, music continues | |
-| 4 | Can we read and control the song? | Title and artist show; play, pause and skip work | |
-| 5 | Can we open another app from our screen? | Crunchyroll opens and our screen goes away | |
-| 6 | Is it smooth? | Focus movement looks smooth with a video playing underneath | |
+| 1 | Does our service see the remote's Home button? | The key is logged and Google TV doesn't appear | **Pass.** Sends `KEYCODE_HOME` (3), scan code 172, from "Xiaomi RC Consumer Control". Google TV's home never appeared. Test screen up about 220 ms after the press |
+| 2 | Does music keep playing under our screen? | Plays for 30 minutes with our screen on top | **Partly checked.** Kept playing for 1.5 minutes, including skips. The 30-minute run is still to do |
+| 3 | Can the remote control our screen without pausing YouTube? | D-pad moves our focus, music continues | **Pass** with the plain focusable window, so the pass-keys workaround isn't needed |
+| 4 | Can we read and control the song? | Title and artist show; play, pause and skip work | **Pass.** Title, artist, album, duration and art all come through. On every skip YouTube drops its session for about 0.6 s and first sends a blank title, so the card must hold the last song briefly (see below) |
+| 5 | Can we open another app from our screen? | Crunchyroll opens and our screen goes away | **Pass**, with two catches: YouTube shows for about 2 s while Crunchyroll starts, and Back from later apps returns to earlier ones. See findings |
+| 6 | Is it smooth? | Focus movement looks smooth with a video playing underneath | **Pass** with a solid background. A see-through background lags, so stay opaque as designed |
 | 7 | Does it come back after a restart? | Service is running and Home works without opening the app | |
-| 8 | Which settings pages can we open? | Try main, network, Bluetooth, display and sound | |
+| 8 | Which settings pages can we open? | Try main, network, Bluetooth, display and sound | Main and network open as expected. Display opens Xiaomi's picture side panel. Sound opens Display & Sound. Bluetooth has no standard page here (`BLUETOOTH_SETTINGS` isn't handled) |
+| 9 | Can the box tell us where it is? | A location provider is on and gives a last-known location, for the weather | **Pass.** Location is on, with network and fused providers. A fresh network fix came back at once, accurate to 2 km: fine for weather |
+
+### Findings so far
+
+- **Skips blink.** On next or previous, YouTube sends blank metadata, removes its media session for about 0.6 s, then creates a new one. The now-playing card should keep showing the last song for a second or two when the session goes away, and ignore updates with a blank title.
+- **YouTube Music's metadata** has title, artist, album, duration and album art, but nothing that marks it as music rather than video.
+- **Opening an app shows the app underneath first.** Our screen closes the moment we ask for Crunchyroll, so YouTube shows until Crunchyroll draws, about 2 s. The launcher should keep its screen up until the accessibility service sees the new app's window, then close it.
+- **Back walks through earlier apps.** Hiding our screen isn't the same as going home: apps opened from it stack on top of each other, so Back from YouTube landed in Crunchyroll. The launcher needs its own home activity in that stack (for example launching with `FLAG_ACTIVITY_TASK_ON_HOME` once ours is the home app), or to catch the home screen appearing and show ours. Decide in Phase 2.
+- **Volume keys never reach Android.** Not one volume key event was logged, so the remote changes the TV's volume directly (IR or HDMI-CEC). Our key filter can't affect volume, for better or worse. Holding volume doesn't repeat, but it didn't with Projectivy either, so that's the remote, not us.
+- **Settings pages.** For the Wi-Fi icon use `android.settings.WIFI_SETTINGS`, which opens network settings. Xiaomi maps `DISPLAY_SETTINGS` to its picture panel.
 
 ### How it works
 
@@ -101,6 +111,8 @@ Weather, now playing, all apps, Wallpaper & style, then the full settings screen
 
 Weather can use Open-Meteo: no key, free for non-commercial use, and it asks for attribution. Cache the last result so the card isn't empty when offline.
 
+The location is picked in settings, never hardcoded. Use the box's own location if Phase 1 question 9 shows one is available. Otherwise search by town name with Open-Meteo's geocoding API, which is also keyless.
+
 ## Phase 4: music mode
 
 Home press while music plays shows the overlay instead of switching apps. Add the idle music screen. Opening any other app closes the overlay, and the music stops, which is expected.
@@ -132,7 +144,7 @@ On Android 12 and up an app can update itself without a prompt if it holds `UPDA
 
 ## Tools
 
-Android Studio, a TV emulator and ADB. In December 2026 the stable Compose for TV versions were `androidx.tv:tv-material:1.1.0` and `tv-foundation:1.0.0`. The `TvLazy*` layouts are deprecated, so use the normal Compose lazy layouts. Check for newer versions at setup.
+Android Studio, a TV emulator and ADB. In December 2026 the stable Compose for TV versions were `androidx.tv:tv-material:1.1.0` and `tv-foundation:1.0.0`. The `TvLazy*` layouts are deprecated, so use the normal Compose lazy layouts. Check for newer versions at setup. At setup (15 December 2026) the build used Gradle 9.9.4 and Android Gradle plugin 9.5.3, which compiles Kotlin itself. Gradle runs on Android Studio's bundled JDK (`~/android-studio/jbr`).
 
 Decide the minimum Android version after Phase 0. One box means we can target exactly what it runs.
 
