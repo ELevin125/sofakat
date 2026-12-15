@@ -105,6 +105,12 @@ object Apps {
         return start(context, intent)
     }
 
+    fun appInfoIntent(packageName: String) =
+        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null))
+
+    /** Android shows its own "uninstall this app?" question. */
+    fun uninstallIntent(packageName: String) = Intent(Intent.ACTION_DELETE, android.net.Uri.fromParts("package", packageName, null))
+
     fun start(context: Context, intent: Intent): Boolean = try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true

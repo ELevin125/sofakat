@@ -35,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
@@ -84,6 +86,9 @@ interface HomeActions {
     /** Asks for the pictures on the box, for custom wallpapers. */
     fun requestPhotoAccess()
     fun openNetworkSettings()
+    /** Android's page for an app: force stop, clear cache, permissions. */
+    fun openAppInfo(packageName: String)
+    fun uninstall(packageName: String)
     fun playPause()
     fun nextTrack()
     fun previousTrack()
@@ -105,6 +110,7 @@ fun HomeScreen(
     dockApps: List<DockApp>,
     allApps: List<InstalledApp>,
     allAppsOpen: Boolean,
+    appMenu: AppMenu,
     settings: SettingsNav,
     choices: Choices,
     colourOptions: List<Palette>,
@@ -129,6 +135,7 @@ fun HomeScreen(
             AllAppsSheet(
                 apps = allApps,
                 onLaunch = actions::launch,
+                onHold = appMenu::open,
                 onClose = actions::closeAllApps,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(start = 48.dp, end = 48.dp, bottom = 27.dp),
             )
@@ -153,11 +160,21 @@ fun HomeScreen(
             // while it fades out it keeps showing the last song.
             var lastShown by remember { mutableStateOf(shownPlayback) }
             if (shownPlayback != null) lastShown = shownPlayback
+            // If the card had focus when it goes, hand focus to the dock straight away. Otherwise
+            // Android picks the first thing it finds, the status pill, for a frame.
+            var cardHasFocus by remember { mutableStateOf(false) }
+            var dockRefocus by remember { mutableIntStateOf(0) }
+            LaunchedEffect(shownPlayback == null) {
+                if (shownPlayback == null && cardHasFocus) dockRefocus++
+            }
             AnimatedVisibility(
                 visible = shownPlayback != null,
                 enter = fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.94f),
                 exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.94f),
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 168.dp, end = 48.dp),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 168.dp, end = 48.dp)
+                    .onFocusChanged { cardHasFocus = it.hasFocus },
             ) {
                 lastShown?.let { NowPlayingCard(playback = it, actions = actions) }
             }
@@ -175,11 +192,14 @@ fun HomeScreen(
                 Dock(
                     apps = dockApps,
                     focus = focus,
+                    refocus = dockRefocus,
                     actions = actions,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 27.dp),
                 )
             }
         }
+
+        appMenu.app?.let { AppMenuCard(it, appMenu, actions) }
 
         StatusPill(
             onClick = actions::openNetworkSettings,
@@ -273,10 +293,14 @@ private fun DayPill(day: LocalDate) {
     }
 }
 
-/** Wi-Fi and Bluetooth. Focusable as one item; selecting it opens network settings (DECISIONS.md). */
+/**
+ * How the box is online (Wi-Fi, a cable, or nothing), plus Bluetooth while headphones or a
+ * speaker are playing the sound. Selecting it opens network settings (DECISIONS.md).
+ */
 @Composable
 private fun StatusPill(onClick: () -> Unit, modifier: Modifier) {
     val palette = LocalPalette.current
+    val connections = rememberConnections()
     var focused by remember { mutableStateOf(false) }
     val background by animateColorAsState(
         if (focused) palette.primary.color else palette.surfaceContainer.color, tween(220), label = "status bg",
@@ -295,8 +319,13 @@ private fun StatusPill(onClick: () -> Unit, modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        TintedIcon(R.drawable.ic_wifi, 16.dp, content)
-        TintedIcon(R.drawable.ic_bluetooth, 15.dp, content)
+        val linkIcon = when (connections.link) {
+            Link.WIFI -> R.drawable.ic_wifi
+            Link.ETHERNET -> R.drawable.ic_ethernet
+            Link.NONE -> R.drawable.ic_wifi_off
+        }
+        TintedIcon(linkIcon, 16.dp, content)
+        if (connections.bluetoothAudio) TintedIcon(R.drawable.ic_bluetooth, 15.dp, content)
     }
 }
 

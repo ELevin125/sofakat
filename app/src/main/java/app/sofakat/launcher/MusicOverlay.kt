@@ -24,6 +24,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.sofakat.launcher.apps.Apps
 import app.sofakat.launcher.home.ALL_APPS
+import app.sofakat.launcher.home.AppMenu
 import app.sofakat.launcher.home.FocusTarget
 import app.sofakat.launcher.home.HomeActions
 import app.sofakat.launcher.home.HomeContent
@@ -48,6 +49,7 @@ class MusicOverlay(private val context: Context) : HomeActions {
     private var owner: OverlayOwner? = null
 
     private var allAppsOpen by mutableStateOf(false)
+    private val appMenu = AppMenu()
     private var focusTarget by mutableStateOf(FocusTarget("", 0))
     private var refreshKey by mutableIntStateOf(0)
     private val settings = SettingsNav()
@@ -65,13 +67,14 @@ class MusicOverlay(private val context: Context) : HomeActions {
         underneath = appUnderneath
         waitingFor = null
         allAppsOpen = false
+        appMenu.close()
         settings.close()
         refreshKey++
         focusTarget = FocusTarget(Apps.lastDockApp(context), focusTarget.key + 1)
 
         val lifecycleOwner = OverlayOwner().also { it.start() }
         val compose = ComposeView(context).apply {
-            setContent { HomeContent(refreshKey, allAppsOpen, settings, focusTarget, this@MusicOverlay) }
+            setContent { HomeContent(refreshKey, allAppsOpen, appMenu, settings, focusTarget, this@MusicOverlay) }
         }
         // A window outside an activity has no Back handling, so catch Back here.
         val frame = object : FrameLayout(context) {
@@ -80,6 +83,7 @@ class MusicOverlay(private val context: Context) : HomeActions {
                     if (event.action == KeyEvent.ACTION_UP) {
                         when {
                             settings.back() -> Unit
+                            appMenu.close() -> Unit
                             allAppsOpen -> closeAllApps()
                             else -> hide("Back")
                         }
@@ -120,6 +124,7 @@ class MusicOverlay(private val context: Context) : HomeActions {
     /** Home pressed while we're up: back to the plain home screen. */
     fun reset() {
         allAppsOpen = false
+        appMenu.close()
         settings.close()
         focusTarget = FocusTarget(Apps.lastDockApp(context), focusTarget.key + 1)
     }
@@ -174,6 +179,10 @@ class MusicOverlay(private val context: Context) : HomeActions {
     }
 
     override fun openAndroidSettings() = openThenClose { Apps.start(context, Intent(Settings.ACTION_SETTINGS)) }
+
+    override fun openAppInfo(packageName: String) = openThenClose { Apps.start(context, Apps.appInfoIntent(packageName)) }
+
+    override fun uninstall(packageName: String) = openThenClose { Apps.start(context, Apps.uninstallIntent(packageName)) }
 
     override fun openNetworkSettings() = openThenClose { Apps.start(context, Intent(Settings.ACTION_WIFI_SETTINGS)) }
 

@@ -46,7 +46,7 @@ import app.sofakat.launcher.theme.textStyle
 
 /** DESIGN.md "Dock": app pills, a divider, then All apps and Settings. */
 @Composable
-fun Dock(apps: List<DockApp>, focus: FocusTarget, actions: HomeActions, modifier: Modifier) {
+fun Dock(apps: List<DockApp>, focus: FocusTarget, actions: HomeActions, modifier: Modifier, refocus: Int = 0) {
     val palette = LocalPalette.current
     // FocusRequesters let code move D-pad focus, e.g. to the last app used.
     val packages = apps.map { it.packageName }
@@ -54,7 +54,8 @@ fun Dock(apps: List<DockApp>, focus: FocusTarget, actions: HomeActions, modifier
     val allAppsRequester = remember { FocusRequester() }
     val settingsRequester = remember { FocusRequester() }
 
-    LaunchedEffect(focus, packages) {
+    // A new [refocus] puts focus back on [focus]'s target, e.g. when the music card goes.
+    LaunchedEffect(focus, packages, refocus) {
         val requester = when (focus.target) {
             ALL_APPS -> allAppsRequester
             SETTINGS -> settingsRequester

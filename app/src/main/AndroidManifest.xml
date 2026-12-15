@@ -13,10 +13,14 @@
 
     <!-- Weather: Open-Meteo over the internet, for the box's rough location. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The status pill: Wi-Fi, a cable, or offline. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <!-- Custom wallpapers: picking a picture that's already on the box or a USB stick. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- Uninstall in the All apps menu. Android still asks the user to confirm. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 

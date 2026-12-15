@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -57,6 +59,7 @@ import app.sofakat.launcher.R
 import app.sofakat.launcher.home.HomeActions
 import app.sofakat.launcher.home.TintedIcon
 import app.sofakat.launcher.home.Wallpapers
+import app.sofakat.launcher.home.ignoreHeldOk
 import app.sofakat.launcher.home.tryFocus
 import app.sofakat.launcher.theme.Label
 import app.sofakat.launcher.theme.LocalPalette
@@ -71,7 +74,20 @@ import kotlinx.coroutines.withContext
  */
 
 /** Gap between an item and its focus or selection ring. Every selectable item keeps it, so nothing shifts. */
-private val RING_GAP = 4.dp
+internal val RING_GAP = 4.dp
+
+/** The panel's padding at the sides. */
+private val SIDE = 18.dp
+
+/**
+ * Widens a sideways-scrolling row by [SIDE] on both sides, so items scroll right to the panel's
+ * rounded edge instead of being cut off in a straight line where the padding starts.
+ */
+private fun Modifier.toPanelEdges() = layout { measurable, constraints ->
+    val extra = (SIDE * 2).roundToPx()
+    val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + extra, minWidth = constraints.minWidth + extra))
+    layout(placeable.width - extra, placeable.height) { placeable.place(-extra / 2, 0) }
+}
 
 /**
  * The settings panel. [colourOptions] are the current wallpaper's colour schemes;
@@ -96,7 +112,7 @@ fun SettingsPanel(
             // D-pad focus stays inside the panel; only Back and Done leave it.
             .focusProperties { onExit = { cancelFocusChange() } }
             .focusGroup()
-            .padding(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 18.dp),
+            .padding(start = SIDE, end = SIDE, top = 20.dp, bottom = 18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val title = when (page) {
@@ -125,18 +141,18 @@ private fun MainPage(choices: Choices, nav: SettingsNav, actions: HomeActions) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.tryFocus() }
     Column {
-        Row1(
+        MenuRow(
             "Wallpaper & style",
             Wallpapers.displayName(choices.wallpaper),
             Modifier.focusRequester(first),
         ) { nav.open(SettingsPage.STYLE) }
-        Row1("Android settings", "Network, display, apps and more") { actions.openAndroidSettings() }
+        MenuRow("Android settings", "Network, display, apps and more") { actions.openAndroidSettings() }
     }
 }
 
 /** A full-width row that opens a page or another screen. */
 @Composable
-private fun Row1(title: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun MenuRow(title: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val palette = LocalPalette.current
     Selectable(radius = 22.dp, modifier = modifier.fillMaxWidth(), onClick = onClick) { focused ->
         Column(
@@ -165,7 +181,11 @@ private fun StylePage(choices: Choices, colourOptions: List<Palette>, wallpapers
     var removing by remember { mutableStateOf<String?>(null) }
 
     // Two thumbnails fit; more scroll sideways, ending with the tile that adds one.
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(
+        Modifier.toPanelEdges(),
+        contentPadding = PaddingValues(horizontal = SIDE),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         items(wallpapers, key = { it }) { wallpaper ->
             val selected = wallpaper == choices.wallpaper
             WallpaperThumb(
@@ -278,7 +298,7 @@ private fun ConfirmRemove(onRemove: () -> Unit, onKeep: () -> Unit) {
     val keep = remember { FocusRequester() }
     LaunchedEffect(Unit) { keep.tryFocus() }
     Row(
-        Modifier.fillMaxWidth().height(54.dp).padding(start = RING_GAP),
+        Modifier.fillMaxWidth().height(54.dp).ignoreHeldOk().padding(start = RING_GAP),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -360,7 +380,7 @@ private fun PillButton(text: String, modifier: Modifier = Modifier, onClick: () 
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Selectable(
+internal fun Selectable(
     radius: Dp,
     modifier: Modifier = Modifier,
     selected: Boolean = false,

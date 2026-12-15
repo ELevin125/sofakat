@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +46,13 @@ import app.sofakat.launcher.theme.color
 
 /** DESIGN.md "All apps": a sheet over the dimmed wallpaper, seven circles per row. */
 @Composable
-fun AllAppsSheet(apps: List<InstalledApp>, onLaunch: (String) -> Unit, onClose: () -> Unit, modifier: Modifier) {
+fun AllAppsSheet(
+    apps: List<InstalledApp>,
+    onLaunch: (String) -> Unit,
+    onHold: (InstalledApp, FocusRequester) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier,
+) {
     val palette = LocalPalette.current
     val firstApp = remember { FocusRequester() }
     LaunchedEffect(apps.isNotEmpty()) {
@@ -79,7 +86,7 @@ fun AllAppsSheet(apps: List<InstalledApp>, onLaunch: (String) -> Unit, onClose: 
                 verticalArrangement = Arrangement.spacedBy(ROW_GAP),
             ) {
                 itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
-                    AppTile(app, if (index == 0) firstApp else null) { onLaunch(app.packageName) }
+                    AppTile(app, if (index == 0) firstApp else null, onHold = { onHold(app, it) }) { onLaunch(app.packageName) }
                 }
             }
         }
@@ -110,8 +117,9 @@ private fun CloseButton(onClick: () -> Unit) {
 
 /** A circle that becomes a larger primary rounded square when focused. */
 @Composable
-private fun AppTile(app: InstalledApp, requester: FocusRequester?, onClick: () -> Unit) {
+private fun AppTile(app: InstalledApp, requester: FocusRequester?, onHold: (FocusRequester) -> Unit, onClick: () -> Unit) {
     val palette = LocalPalette.current
+    val own = requester ?: remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     val radius by animateDpAsState(if (focused) 23.dp else 37.dp, tween(220), label = "tile radius")
     val scale by animateFloatAsState(if (focused) 1.14f else 1f, tween(220), label = "tile scale")
@@ -125,9 +133,9 @@ private fun AppTile(app: InstalledApp, requester: FocusRequester?, onClick: () -
     // The whole tile takes focus, so scrolling brings the name into view too.
     Column(
         Modifier
-            .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
+            .focusRequester(own)
             .onFocusChanged { focused = it.isFocused }
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .combinedClickable(remember { MutableInteractionSource() }, indication = null, onLongClick = { onHold(own) }, onClick = onClick)
             // Room for the focus scale-up, which would otherwise be clipped at the edge
             // of the scrolling area.
             .padding(vertical = TILE_SCALE_ROOM),

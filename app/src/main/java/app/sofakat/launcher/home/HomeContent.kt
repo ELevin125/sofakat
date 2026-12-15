@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
  * overlay. [refreshKey] reloads the app lists, e.g. after apps were installed.
  */
 @Composable
-fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, settings: SettingsNav, focus: FocusTarget, actions: HomeActions) {
+fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, appMenu: AppMenu, settings: SettingsNav, focus: FocusTarget, actions: HomeActions) {
     val context = LocalContext.current
     val fonts = remember { HomeLook.fonts(context) }
     val saved by LauncherSettings.choices(context).collectAsState()
@@ -62,6 +62,7 @@ fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, settings: SettingsNav, fo
             dockApps = dockApps,
             allApps = allApps,
             allAppsOpen = allAppsOpen,
+            appMenu = appMenu,
             settings = settings,
             choices = choices,
             colourOptions = colours.options,

@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.sofakat.launcher.apps.Apps
 import app.sofakat.launcher.home.ALL_APPS
+import app.sofakat.launcher.home.AppMenu
 import app.sofakat.launcher.home.FocusTarget
 import app.sofakat.launcher.home.HomeActions
 import app.sofakat.launcher.home.HomeContent
@@ -33,6 +34,7 @@ class HomeActivity : ComponentActivity(), HomeActions {
     private var focusTarget by mutableStateOf(FocusTarget("", 0))
     private var refreshKey by mutableIntStateOf(0)
     private val settings = SettingsNav()
+    private val appMenu = AppMenu()
 
     // Android's permission dialog. Its answer comes back here; a yes starts the weather.
     private val askLocation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
@@ -51,8 +53,8 @@ class HomeActivity : ComponentActivity(), HomeActions {
         setContent {
             // Back goes up a settings page or closes All apps. On the home screen itself it does
             // nothing, like any launcher.
-            BackHandler { if (!settings.back() && allAppsOpen) closeAllApps() }
-            HomeContent(refreshKey, allAppsOpen, settings, focusTarget, this)
+            BackHandler { if (!settings.back() && !appMenu.close() && allAppsOpen) closeAllApps() }
+            HomeContent(refreshKey, allAppsOpen, appMenu, settings, focusTarget, this)
         }
     }
 
@@ -70,6 +72,7 @@ class HomeActivity : ComponentActivity(), HomeActions {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         allAppsOpen = false
+        appMenu.close()
         settings.close()
         focusLastApp()
     }
@@ -129,6 +132,14 @@ class HomeActivity : ComponentActivity(), HomeActions {
     }
 
     override fun seekBy(deltaMs: Long) = MediaSessions.seekBy(deltaMs)
+
+    override fun openAppInfo(packageName: String) {
+        Apps.start(this, Apps.appInfoIntent(packageName))
+    }
+
+    override fun uninstall(packageName: String) {
+        Apps.start(this, Apps.uninstallIntent(packageName))
+    }
 
     override fun stopPlayback() {
         MediaSessions.stop()

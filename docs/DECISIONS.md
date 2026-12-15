@@ -20,6 +20,7 @@
 | Now playing follows any app's media session, not just YouTube Music | Spotify and others work for free. If an ordinary YouTube video shows up there, that's fine: desktop media widgets do the same. |
 | One Settings icon in the dock, in place of the palette icon | It opens the full launcher settings screen; Wallpaper & style becomes part of it. The mockup still shows the palette icon and the smaller panel. |
 | Selecting the Wi-Fi icon opens Android's network settings | Quicker than going through the settings screen. |
+| The status pill shows real connections | Emil's call: two fixed icons for one Wi-Fi setting didn't make sense. Bluetooth only shows while sound goes to it, read from Android's sound outputs, which needs no permission. The box has no Bluetooth settings page apps can open. |
 | An app's own themed icon wins over ours | Ours only fill in for apps without one. In December 2026 none of the four dock apps had one. |
 | App icons are the real logos in one colour | Emil's call: the placeholder symbols were hard to recognise. Taken from Simple Icons (CC0). It has no Amazon logos, so Prime Video's comes from the single-colour foreground of its own icon. |
 | Install release builds on the box, not debug builds | Compose runs about 2.5 times slower in a debug build, which looked like lag. |

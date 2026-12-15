@@ -13,7 +13,7 @@ The mockup is 1920 x 1080 px. Android TV normally lays out a 1080p UI at 960 x 5
 | Wallpaper | Full screen, crop to fill | No scrim |
 | Clock | Left 96, top 68 | Hours over minutes. 248 px, weight 800, line height 0.82, letter spacing -0.04 em. Colour `onPrimaryContainer` |
 | Date | Centred under the clock, 30 below it | Day indicator by default, with week and month as options. See below |
-| Status pill | Right 96, top 68, height 60 | Wi-Fi and Bluetooth. Radius 30. The Wi-Fi icon is focusable and opens Android's network settings |
+| Status pill | Right 96, top 68, height 60 | How the box is online: Wi-Fi, a cable, or Wi-Fi crossed out when offline. Bluetooth joins it only while headphones or a speaker play the sound. Radius 30. Focusable as one item; opens Android's network settings |
 | Weather | Left 1424, top 626, 400 x 244 | Radius 48, padding 26 top, 24 right and bottom, 32 left. The town in 25 px medium (from Android's geocoder; the line stays when it's unknown), temperature 88 px bold, two 25 px lines (condition, then "14° to 27°"), an 84 px icon on a 132 px scallop. Hidden with no location or no reading in the last 3 hours |
 | Now playing | Left 1424, top 336, 400 x 270 | Radius 48. 92 px art with radius 28, title 30 px bold, artist 25 px, wavy progress, three controls. YouTube adds Stop, set apart at the right end after a 3 x 40 px divider at 30%, with its icon at 70% until focused. Then all three small buttons are 80 px wide, with 8 px between buttons, and the row reaches 12 px into the card's padding on each side to fit. The art is always the cassette on `tertiary`. Stop hides the card at once, before the normal home screen has taken over. The card fades and shrinks slightly in and out (220 ms in, 180 ms out). The album cover, when there is one, fills the card behind everything, turned grey then painted from `secondaryContainer` (darkest) to 18% of the way to `onSecondaryContainer` (lightest) |
 | Dock | Centred, bottom 54, height 136 | Radius 68, side padding 22, gap 18 |
@@ -38,6 +38,8 @@ If a widget is off or has nothing to show, leave its space empty. Don't move the
 ## Other screens
 
 **All apps.** Wallpaper dims under a 62% `surfaceContainer` layer. The sheet is inset 96 at the sides and 54 at the bottom, with radius 72 and padding 52 top, 64 elsewhere. Seven columns of 148 px circles with 28 px labels, 56 px between rows. The focused circle becomes a rounded square (radius 46), scales to 1.14 and turns `primary`.
+
+**App menu.** Holding OK on an app in All apps opens a card in the middle of the screen, over a 55% black layer. Same style as the settings panel (860 wide, radius 72): the app's name, then rows for App info (Android's page with force stop, clear cache and permissions) and Uninstall. Uninstall only shows for apps the user installed. Pin to dock joins it when the dock can be changed. Back or a choice closes it, and focus goes back to the app. The OK press that opened it is ignored until OK is pressed again, so letting go doesn't pick App info.
 
 **Settings panel.** The dock's Settings button opens it in the dock's place. Panel 860 wide, left 480, bottom 54, radius 72, `surfaceContainer`, padding 40 top, 36 sides and bottom. A title in 46 px bold `onPrimaryContainer` and a Done pill on every page. The first page lists rows: Wallpaper & style, then Android settings. Back goes up a page, then closes. Focus can't leave the panel.
 
