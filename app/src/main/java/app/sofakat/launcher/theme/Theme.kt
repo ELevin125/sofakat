@@ -36,6 +36,11 @@ fun SofakatTheme(palette: Palette, fonts: FontFamily, content: @Composable () ->
 /** ARGB value from palettes.json as a Compose colour. */
 val Long.color: Color get() = Color(this)
 
+/** Our font at a size and weight, for measuring text before it's drawn. */
+@Composable
+fun textStyle(size: TextUnit, weight: Int): TextStyle =
+    TextStyle(fontSize = size, fontWeight = FontWeight(weight), fontFamily = LocalFonts.current)
+
 /** Single-line text in our font. Every size here is at least 12sp (CLAUDE.md). */
 @Composable
 fun Label(

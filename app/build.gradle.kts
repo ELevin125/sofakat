@@ -24,6 +24,17 @@ android {
         compose = true
     }
 
+    buildTypes {
+        // Compose is much slower in debug builds. Install the release build on the box.
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // The debug key for now, so it installs over debug builds. Phase 5 sets up the real key.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     // Use the files in assets/ directly, so they stay the single source.
     sourceSets["main"].res.directories.add("../assets/app-icon/res")
     sourceSets["main"].res.directories.add(layout.buildDirectory.dir("generated/icon-res").get().asFile.path)

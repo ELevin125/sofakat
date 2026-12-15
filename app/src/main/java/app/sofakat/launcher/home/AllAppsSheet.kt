@@ -5,13 +5,14 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +60,6 @@ fun AllAppsSheet(apps: List<InstalledApp>, onLaunch: (String) -> Unit, onClose: 
     Column(
         modifier
             .fillMaxWidth()
-            .heightIn(max = 440.dp) // more rows than fit scroll inside the sheet
             .clip(RoundedCornerShape(36.dp))
             .background(palette.surfaceContainer.color)
             .padding(start = 32.dp, end = 32.dp, top = 26.dp, bottom = 32.dp),
@@ -72,13 +73,19 @@ fun AllAppsSheet(apps: List<InstalledApp>, onLaunch: (String) -> Unit, onClose: 
             Label("All apps", 30.sp, palette.onPrimaryContainer.color, weight = 700)
             CloseButton(onClose)
         }
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(7),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
-            contentPadding = PaddingValues(vertical = 6.dp), // room for the focus scale-up
-        ) {
-            itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
-                AppTile(app, if (index == 0) firstApp else null) { onLaunch(app.packageName) }
+        // Exactly two rows show, as in the mockup; more scroll a whole row at a time,
+        // so no row is ever half cut off.
+        // On TV, Compose normally scrolls the focused item to 30% down the list, which
+        // leaves rows half cut off. This scrolls only as far as needed, one whole row.
+        CompositionLocalProvider(LocalBringIntoViewSpec provides MinimalScroll) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(7),
+                modifier = Modifier.heightIn(max = TILE_HEIGHT * 2 + ROW_GAP),
+                verticalArrangement = Arrangement.spacedBy(ROW_GAP),
+            ) {
+                itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
+                    AppTile(app, if (index == 0) firstApp else null) { onLaunch(app.packageName) }
+                }
             }
         }
     }
@@ -120,7 +127,15 @@ private fun AppTile(app: InstalledApp, requester: FocusRequester?, onClick: () -
         if (focused) palette.onPrimary.color else palette.onSecondaryContainer.color, tween(220), label = "tile fg",
     )
 
+    // The whole tile takes focus, so scrolling brings the name into view too.
     Column(
+        Modifier
+            .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            // Room for the focus scale-up, which would otherwise be clipped at the edge
+            // of the scrolling area.
+            .padding(vertical = TILE_SCALE_ROOM),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(13.dp),
     ) {
@@ -129,20 +144,19 @@ private fun AppTile(app: InstalledApp, requester: FocusRequester?, onClick: () -
                 .size(74.dp)
                 .graphicsLayer { scaleX = scale; scaleY = scale }
                 .clip(RoundedCornerShape(radius))
-                .background(background)
-                .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
-                .onFocusChanged { focused = it.isFocused }
-                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+                .background(background),
             contentAlignment = Alignment.Center,
         ) {
             TileIcon(app.icon, content)
         }
-        Label(
-            text = app.label,
-            size = 14.sp,
-            color = if (focused) palette.onPrimaryContainer.color else palette.onSurface.color,
-            weight = if (focused) 700 else 400,
-        )
+        Box(Modifier.height(LABEL_HEIGHT), contentAlignment = Alignment.Center) {
+            Label(
+                text = app.label,
+                size = 14.sp,
+                color = if (focused) palette.onPrimaryContainer.color else palette.onSurface.color,
+                weight = if (focused) 700 else 400,
+            )
+        }
     }
 }
 
@@ -156,3 +170,13 @@ private fun TileIcon(icon: AppIcon, color: Color) {
         is AppIcon.Letter -> Label(icon.letter, 30.sp, color, weight = 700)
     }
 }
+
+// DESIGN.md asks for 56 px (28 dp) between rows; 12 dp of that now sits inside the tiles.
+private val TILE_SCALE_ROOM = 6.dp
+private val ROW_GAP = 16.dp
+private val LABEL_HEIGHT = 18.dp
+/** Circle, gap and one line of 14 sp text, plus the scale-up room above and below. */
+private val TILE_HEIGHT = 74.dp + 13.dp + LABEL_HEIGHT + TILE_SCALE_ROOM * 2
+
+/** Compose's plain scrolling rule: move just enough to show the focused item. */
+private val MinimalScroll = object : BringIntoViewSpec {}

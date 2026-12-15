@@ -94,10 +94,11 @@ object Apps {
         false
     }
 
+    /** The app's own themed icon first, then ours, then its full-colour icon, then a letter. */
     private fun iconFor(packageName: String, label: String, drawable: Drawable?): AppIcon {
-        ourIcons[packageName]?.let { return AppIcon.Ours(it) }
         val mono = (drawable as? AdaptiveIconDrawable)?.monochrome
         if (mono != null) return AppIcon.Monochrome(render(mono, 144))
+        ourIcons[packageName]?.let { return AppIcon.Ours(it) }
         if (drawable != null) return AppIcon.Full(render(drawable, 112))
         return AppIcon.Letter(label.take(1).uppercase())
     }

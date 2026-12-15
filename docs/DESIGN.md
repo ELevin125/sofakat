@@ -77,7 +77,9 @@ Google Sans Flex, in `assets/fonts` (Latin characters, weights 1 to 1000, OFL li
 
 `assets/icons/android` has vector drawables and `assets/icons/svg` the same set as SVG. They're our own generic symbols, not the apps' logos.
 
-Most TV apps ship a wide banner instead of a themed icon. For apps without one of our icons, try the app's monochrome icon, then its normal icon inside the circle, then its first letter.
+Most TV apps ship a wide banner instead of a themed icon. Use the app's monochrome icon if it has one, then one of ours, then its normal icon inside the circle, then its first letter.
+
+**Planned: tinted icons.** A normal full-colour icon stands out against the themed ones. Turn it grey, flatten it to a few tones, then colour it with the palette so it blends in, as Pixel phones do for apps without a themed icon. Try it on the real icons before deciding how strongly to flatten.
 
 ## App icon
 

@@ -105,9 +105,29 @@ Project setup with the package name `app.sofakat.launcher`, theme, wallpaper, cl
 
 Done when it can replace Projectivy for a day.
 
+Home is switched with the accessibility setting. Writing it replaces the whole list:
+
+```
+adb shell settings put secure enabled_accessibility_services app.sofakat.launcher/.HomeKeyService
+```
+
+To go back to Projectivy:
+
+```
+adb shell settings put secure enabled_accessibility_services com.spocky.projengmenu/com.spocky.projengmenu.services.ProjectivyAccessibilityService
+```
+
+### Findings
+
+- **Use the release build on the box.** The debug build drew a frame in 32 ms on average and a third of frames were late. The release build takes 13 ms, with 4% late in the dock and none in All apps. Build it with `./gradlew :app:assembleRelease`. It's signed with the debug key until Phase 5.
+- **Force-stopping the launcher switches its Home service off,** and clears the accessibility setting. Installing an update doesn't. Never use `am force-stop` on it; if it happens, run the command above again.
+- **Compose scrolls differently on TV.** By default it keeps the focused item 30% down a list, which cut rows in half in All apps. All apps now scrolls just far enough to show the focused row.
+- **Left and Right stop at the ends of the dock.** Without that, Right from Settings jumped to the Wi-Fi icon in the corner.
+- **None of the four dock apps ships a themed icon.** YouTube, YouTube Music and Crunchyroll only have pictures, and Prime Video's adaptive icon has no monochrome layer, so ours stay.
+
 ## Phase 3: widgets and screens
 
-Weather, now playing, all apps, Wallpaper & style, then the full settings screen. First-run setup walks through the accessibility and notification permissions, with a check that each is really on.
+Weather, now playing, Wallpaper & style, then the full settings screen. All apps was done in Phase 2. Settings includes choosing the dock's apps and their order, so the dock must show any app's icon, not just ours. Then tinted icons (see DESIGN.md "Icons"). First-run setup walks through the accessibility and notification permissions, with a check that each is really on.
 
 Weather can use Open-Meteo: no key, free for non-commercial use, and it asks for attribution. Cache the last result so the card isn't empty when offline.
 

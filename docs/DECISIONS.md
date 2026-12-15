@@ -9,7 +9,7 @@
 | Kotlin with Compose for TV | Native, light enough for the box, and Material 3 is built in. |
 | Match the mockup's look | Approved on the first version. |
 | Big stacked clock stays | Better than empty space. |
-| Dock: YouTube, YouTube Music, Crunchyroll, Prime Video, then All apps and settings | These are the apps in use. Wide pills keep a short dock from looking empty. |
+| Dock: YouTube, YouTube Music, Crunchyroll, Prime Video, then All apps and settings | These are the apps in use. Wide pills keep a short dock from looking empty. They're the defaults: the apps and their order can be changed in settings. |
 | Day indicator under the clock by default | Emil's pick. Week strip and month grid are options in settings. They go under the clock because a month grid in the top-right would be too small to read. |
 | Public holidays are dots on the week and month options | Built in, so there's no account to link. |
 | Solid cards, no blur | Performance. |
@@ -20,6 +20,8 @@
 | Now playing follows any app's media session, not just YouTube Music | Spotify and others work for free. If an ordinary YouTube video shows up there, that's fine: desktop media widgets do the same. |
 | One Settings icon in the dock, in place of the palette icon | It opens the full launcher settings screen; Wallpaper & style becomes part of it. The mockup still shows the palette icon and the smaller panel. |
 | Selecting the Wi-Fi icon opens Android's network settings | Quicker than going through the settings screen. |
+| An app's own themed icon wins over ours | Ours only fill in for apps without one. In December 2026 none of the four dock apps had one. |
+| Install release builds on the box, not debug builds | Compose runs about 2.5 times slower in a debug build, which looked like lag. |
 | Weather location is chosen in settings, never hardcoded | Find it automatically if the box can give a location (Phase 1 checks this), otherwise search for a town by name. Either way it can be changed. |
 
 ## Rejected

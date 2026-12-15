@@ -2,11 +2,12 @@ package app.sofakat.launcher.home
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,10 +26,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.sofakat.launcher.R
@@ -36,6 +42,7 @@ import app.sofakat.launcher.apps.DockApp
 import app.sofakat.launcher.theme.Label
 import app.sofakat.launcher.theme.LocalPalette
 import app.sofakat.launcher.theme.color
+import app.sofakat.launcher.theme.textStyle
 
 /** DESIGN.md "Dock": app pills, a divider, then All apps and Settings. */
 @Composable
@@ -58,6 +65,16 @@ fun Dock(apps: List<DockApp>, focus: FocusTarget, actions: HomeActions, modifier
             .height(68.dp)
             .clip(RoundedCornerShape(34.dp))
             .background(palette.surfaceContainer.color)
+            // Left and Right stop at the ends of the dock instead of jumping to the
+            // status pill in the corner. Up still reaches it.
+            .focusProperties {
+                onExit = {
+                    if (requestedFocusDirection == FocusDirection.Left ||
+                        requestedFocusDirection == FocusDirection.Right
+                    ) cancelFocusChange()
+                }
+            }
+            .focusGroup()
             .padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -90,24 +107,43 @@ private fun AppPill(app: DockApp, requester: FocusRequester, onClick: () -> Unit
         if (focused) palette.onPrimary.color else palette.onSecondaryContainer.color, tween(220), label = "pill fg",
     )
 
-    Row(
+    // Animate the pill's own width, so the rounded shape is right on every frame. The icon
+    // stays put and the name is revealed as the pill grows to the right.
+    val labelStyle = textStyle(16.sp, 700)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelWidth = remember(app.label, labelStyle) {
+        with(density) { measurer.measure(app.label, labelStyle).size.width.toDp() }
+    }
+    val openWidth = PILL_ICON_START + 25.dp + 9.dp + labelWidth + 20.dp
+    val width by animateDpAsState(if (focused) openWidth else 66.dp, tween(260), label = "pill width")
+    val labelAlpha by animateFloatAsState(if (focused) 1f else 0f, tween(220), label = "pill label")
+
+    Box(
         Modifier
-            .animateContentSize(tween(260)) // the width change
-            .height(48.dp)
-            .then(if (focused) Modifier else Modifier.width(66.dp))
+            .size(width, 48.dp)
             .clip(RoundedCornerShape(radius))
             .background(background)
             .focusRequester(requester)
             .onFocusChanged { focused = it.isFocused }
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = if (focused) 20.dp else 0.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        TintedIcon(app.icon, 25.dp, content)
-        if (focused) Label(app.label, 16.sp, content, weight = 700)
+        Row(
+            Modifier
+                .wrapContentWidth(Alignment.Start, unbounded = true)
+                .padding(start = PILL_ICON_START),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            TintedIcon(app.icon, 25.dp, content)
+            Label(app.label, 16.sp, content, weight = 700, modifier = Modifier.graphicsLayer { alpha = labelAlpha })
+        }
     }
 }
+
+/** Centres the 25 dp icon in the closed 66 dp pill, and keeps it there when open. */
+private val PILL_ICON_START = 20.5.dp
 
 /** All apps and Settings: just an icon until focused, then a primary rounded square. */
 @Composable
