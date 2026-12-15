@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.background
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,12 +35,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.sofakat.launcher.apps.AppIcon
 import app.sofakat.launcher.apps.InstalledApp
 import app.sofakat.launcher.theme.Label
 import app.sofakat.launcher.theme.LocalPalette
@@ -147,7 +142,7 @@ private fun AppTile(app: InstalledApp, requester: FocusRequester?, onClick: () -
                 .background(background),
             contentAlignment = Alignment.Center,
         ) {
-            TileIcon(app.icon, content)
+            AppGlyph(app.icon, 36.dp, content)
         }
         Box(Modifier.height(LABEL_HEIGHT), contentAlignment = Alignment.Center) {
             Label(
@@ -157,17 +152,6 @@ private fun AppTile(app: InstalledApp, requester: FocusRequester?, onClick: () -
                 weight = if (focused) 700 else 400,
             )
         }
-    }
-}
-
-@Composable
-private fun TileIcon(icon: AppIcon, color: Color) {
-    when (icon) {
-        is AppIcon.Ours -> TintedIcon(icon.res, 36.dp, color)
-        // Themed icons fill a 108-unit canvas with the symbol in the middle two thirds.
-        is AppIcon.Monochrome -> Image(icon.image, null, Modifier.size(60.dp), colorFilter = ColorFilter.tint(color))
-        is AppIcon.Full -> Image(icon.image, null, Modifier.size(52.dp).clip(CircleShape))
-        is AppIcon.Letter -> Label(icon.letter, 30.sp, color, weight = 700)
     }
 }
 

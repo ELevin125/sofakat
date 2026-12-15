@@ -49,10 +49,11 @@ import app.sofakat.launcher.theme.textStyle
 fun Dock(apps: List<DockApp>, focus: FocusTarget, actions: HomeActions, modifier: Modifier) {
     val palette = LocalPalette.current
     // FocusRequesters let code move D-pad focus, e.g. to the last app used.
-    val requesters = remember(apps) { apps.associate { it.packageName to FocusRequester() } }
+    val packages = apps.map { it.packageName }
+    val requesters = remember(packages) { packages.associateWith { FocusRequester() } }
     val allAppsRequester = remember { FocusRequester() }
 
-    LaunchedEffect(focus, apps) {
+    LaunchedEffect(focus, packages) {
         val requester = when (focus.target) {
             ALL_APPS -> allAppsRequester
             else -> requesters[focus.target] ?: requesters.values.firstOrNull() ?: allAppsRequester
@@ -136,7 +137,7 @@ private fun AppPill(app: DockApp, requester: FocusRequester, onClick: () -> Unit
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            TintedIcon(app.icon, 25.dp, content)
+            AppGlyph(app.icon, 25.dp, content)
             Label(app.label, 16.sp, content, weight = 700, modifier = Modifier.graphicsLayer { alpha = labelAlpha })
         }
     }

@@ -123,7 +123,7 @@ adb shell settings put secure enabled_accessibility_services com.spocky.projengm
 - **Force-stopping the launcher switches its Home service off,** and clears the accessibility setting. Installing an update doesn't. Never use `am force-stop` on it; if it happens, run the command above again.
 - **Compose scrolls differently on TV.** By default it keeps the focused item 30% down a list, which cut rows in half in All apps. All apps now scrolls just far enough to show the focused row.
 - **Left and Right stop at the ends of the dock.** Without that, Right from Settings jumped to the Wi-Fi icon in the corner.
-- **None of the four dock apps ships a themed icon.** YouTube, YouTube Music and Crunchyroll only have pictures, and Prime Video's adaptive icon has no monochrome layer, so ours stay.
+- **None of the four dock apps ships a themed icon.** Checked every icon and banner in YouTube, YouTube Music, Crunchyroll, Prime Video, Netflix, Play Store and TV Settings, and TV Settings' overlays. Only Prime Video has an adaptive icon, with no monochrome layer, but its foreground is a plain white logo, which now stands in for one.
 
 ## Phase 3: widgets and screens
 

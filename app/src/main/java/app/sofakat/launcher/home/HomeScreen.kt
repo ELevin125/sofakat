@@ -136,7 +136,12 @@ private fun ClockAndDate(refreshKey: Any, modifier: Modifier) {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val hour = if (is24Hour) "%02d".format(now.hour) else ((now.hour + 11) % 12 + 1).toString()
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(15.dp)) {
+    // The date sits centred under the clock.
+    Column(
+        modifier,
+        verticalArrangement = Arrangement.spacedBy(15.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Label(
             text = "$hour\n%02d".format(now.minute),
             size = 124.sp,

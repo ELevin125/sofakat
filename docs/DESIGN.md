@@ -12,7 +12,7 @@ The mockup is 1920 x 1080 px. Android TV normally lays out a 1080p UI at 960 x 5
 | --- | --- | --- |
 | Wallpaper | Full screen, crop to fill | No scrim |
 | Clock | Left 96, top 68 | Hours over minutes. 248 px, weight 800, line height 0.82, letter spacing -0.04 em. Colour `onPrimaryContainer` |
-| Date | Left 96, 30 below the clock | Day indicator by default, with week and month as options. See below |
+| Date | Centred under the clock, 30 below it | Day indicator by default, with week and month as options. See below |
 | Status pill | Right 96, top 68, height 60 | Wi-Fi and Bluetooth. Radius 30. The Wi-Fi icon is focusable and opens Android's network settings |
 | Weather | Left 1424, top 392, 400 x 188 | Radius 48. Temperature 88 px bold, two 25 px lines, icon on a 132 px scallop |
 | Now playing | Left 1424, top 600, 400 x 270 | Radius 48. 92 px art with radius 28, title 30 px bold, artist 25 px, wavy progress, three controls |
@@ -75,9 +75,9 @@ Google Sans Flex, in `assets/fonts` (Latin characters, weights 1 to 1000, OFL li
 
 ## Icons
 
-`assets/icons/android` has vector drawables and `assets/icons/svg` the same set as SVG. They're our own generic symbols, not the apps' logos.
+`assets/icons/android` has vector drawables and `assets/icons/svg` the same set as SVG. App icons are the brands' own logos in one colour, from Simple Icons (see `assets/icons/LOGOS.md`). Everything else is our own symbols.
 
-Most TV apps ship a wide banner instead of a themed icon. Use the app's monochrome icon if it has one, then one of ours, then its normal icon inside the circle, then its first letter.
+Most TV apps ship a wide banner instead of a themed icon. Use the app's monochrome icon if it has one. Failing that, use the foreground layer of its adaptive icon if that's a single colour, as Prime Video's is. Then one of ours, then its normal icon inside the circle, then its first letter.
 
 **Planned: tinted icons.** A normal full-colour icon stands out against the themed ones. Turn it grey, flatten it to a few tones, then colour it with the palette so it blends in, as Pixel phones do for apps without a themed icon. Try it on the real icons before deciding how strongly to flatten.
 

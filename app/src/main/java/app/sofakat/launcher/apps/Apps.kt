@@ -25,15 +25,15 @@ sealed interface AppIcon {
 
 data class InstalledApp(val packageName: String, val label: String, val icon: AppIcon)
 
-data class DockApp(val packageName: String, val label: String, @DrawableRes val icon: Int)
+data class DockApp(val packageName: String, val label: String, val icon: AppIcon)
 
 object Apps {
     /** docs/DECISIONS.md: the dock apps, in order. Missing ones are skipped. */
     val dock = listOf(
-        DockApp("com.google.android.youtube.tv", "YouTube", R.drawable.ic_app_youtube),
-        DockApp("com.google.android.youtube.tvmusic", "YouTube Music", R.drawable.ic_app_youtube_music),
-        DockApp("com.crunchyroll.crunchyroid", "Crunchyroll", R.drawable.ic_app_crunchyroll),
-        DockApp("com.amazon.amazonvideo.livingroom", "Prime Video", R.drawable.ic_app_prime_video),
+        DockApp("com.google.android.youtube.tv", "YouTube", AppIcon.Ours(R.drawable.ic_app_youtube)),
+        DockApp("com.google.android.youtube.tvmusic", "YouTube Music", AppIcon.Ours(R.drawable.ic_app_youtube_music)),
+        DockApp("com.crunchyroll.crunchyroid", "Crunchyroll", AppIcon.Ours(R.drawable.ic_app_crunchyroll)),
+        DockApp("com.amazon.amazonvideo.livingroom", "Prime Video", AppIcon.Ours(R.drawable.ic_app_prime_video)),
     )
 
     /** DESIGN.md: focus starts on the last app used, or YouTube Music the first time. */
@@ -56,8 +56,15 @@ object Apps {
         "com.android.tv.settings" to R.drawable.ic_settings,
     )
 
-    fun installedDock(context: Context): List<DockApp> =
-        dock.filter { context.packageManager.getLeanbackLaunchIntentForPackage(it.packageName) != null }
+    /** The dock apps that are installed, with their icons. Slow-ish, call off the main thread. */
+    fun installedDock(context: Context): List<DockApp> {
+        val pm = context.packageManager
+        return dock.mapNotNull { app ->
+            val intent = pm.getLeanbackLaunchIntentForPackage(app.packageName) ?: return@mapNotNull null
+            val drawable = try { pm.getActivityIcon(intent) } catch (e: Exception) { null }
+            app.copy(icon = iconFor(app.packageName, app.label, drawable))
+        }
+    }
 
     /** Every app with a TV launch entry: dock apps first in dock order, then A to Z. Slow-ish, call off the main thread. */
     fun installed(context: Context): List<InstalledApp> {
@@ -70,7 +77,7 @@ object Apps {
             .map { info ->
                 val pkg = info.activityInfo.packageName
                 val label = info.loadLabel(pm).toString()
-                InstalledApp(pkg, label, iconFor(pkg, label, info.activityInfo.applicationInfo.loadIcon(pm)))
+                InstalledApp(pkg, label, iconFor(pkg, label, info.loadIcon(pm)))
             }
             .sortedWith(
                 compareBy<InstalledApp> { dockOrder.indexOf(it.packageName).let { i -> if (i < 0) Int.MAX_VALUE else i } }
@@ -94,10 +101,18 @@ object Apps {
         false
     }
 
-    /** The app's own themed icon first, then ours, then its full-colour icon, then a letter. */
+    /**
+     * DESIGN.md "Icons": the app's own themed icon, or a single-colour foreground that can stand
+     * in for one, then ours, then its full-colour icon, then a letter.
+     */
     private fun iconFor(packageName: String, label: String, drawable: Drawable?): AppIcon {
-        val mono = (drawable as? AdaptiveIconDrawable)?.monochrome
-        if (mono != null) return AppIcon.Monochrome(render(mono, 144))
+        val adaptive = drawable as? AdaptiveIconDrawable
+        adaptive?.monochrome?.let { return AppIcon.Monochrome(render(it, 144)) }
+        adaptive?.foreground?.let { foreground ->
+            val image = render(foreground, 144)
+            val pixels = IntArray(144 * 144).also { image.readPixels(it) }
+            if (SingleColour.isSingleColour(pixels)) return AppIcon.Monochrome(image)
+        }
         ourIcons[packageName]?.let { return AppIcon.Ours(it) }
         if (drawable != null) return AppIcon.Full(render(drawable, 112))
         return AppIcon.Letter(label.take(1).uppercase())

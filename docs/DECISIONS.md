@@ -21,6 +21,7 @@
 | One Settings icon in the dock, in place of the palette icon | It opens the full launcher settings screen; Wallpaper & style becomes part of it. The mockup still shows the palette icon and the smaller panel. |
 | Selecting the Wi-Fi icon opens Android's network settings | Quicker than going through the settings screen. |
 | An app's own themed icon wins over ours | Ours only fill in for apps without one. In December 2026 none of the four dock apps had one. |
+| App icons are the real logos in one colour | Emil's call: the placeholder symbols were hard to recognise. Taken from Simple Icons (CC0). It has no Amazon logos, so Prime Video's comes from the single-colour foreground of its own icon. |
 | Install release builds on the box, not debug builds | Compose runs about 2.5 times slower in a debug build, which looked like lag. |
 | Weather location is chosen in settings, never hardcoded | Find it automatically if the box can give a location (Phase 1 checks this), otherwise search for a town by name. Either way it can be changed. |
 
