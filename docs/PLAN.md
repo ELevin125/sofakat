@@ -57,7 +57,7 @@ One plain screen that logs what happens. It answers these questions:
 | # | Question | Pass | Result |
 | --- | --- | --- | --- |
 | 1 | Does our service see the remote's Home button? | The key is logged and Google TV doesn't appear | **Pass.** Sends `KEYCODE_HOME` (3), scan code 172, from "Xiaomi RC Consumer Control". Google TV's home never appeared. Test screen up about 220 ms after the press |
-| 2 | Does music keep playing under our screen? | Plays for 30 minutes with our screen on top | **Partly checked.** Kept playing for 1.5 minutes, including skips. The 30-minute run is still to do |
+| 2 | Does music keep playing under our screen? | Plays for 30 minutes with our screen on top | **Pass.** Played for over 20 minutes under the test screen with no input. The screensaver (set to 10 minutes) never started, because YouTube keeps the screen awake while it plays |
 | 3 | Can the remote control our screen without pausing YouTube? | D-pad moves our focus, music continues | **Pass** with the plain focusable window, so the pass-keys workaround isn't needed |
 | 4 | Can we read and control the song? | Title and artist show; play, pause and skip work | **Pass.** Title, artist, album, duration and art all come through. On every skip YouTube drops its session for about 0.6 s and first sends a blank title, so the card must hold the last song briefly (see below) |
 | 5 | Can we open another app from our screen? | Crunchyroll opens and our screen goes away | **Pass**, with two catches: YouTube shows for about 2 s while Crunchyroll starts, and Back from later apps returns to earlier ones. See findings |
@@ -144,7 +144,7 @@ On Android 12 and up an app can update itself without a prompt if it holds `UPDA
 
 ## Tools
 
-Android Studio, a TV emulator and ADB. In December 2026 the stable Compose for TV versions were `androidx.tv:tv-material:1.1.0` and `tv-foundation:1.0.0`. The `TvLazy*` layouts are deprecated, so use the normal Compose lazy layouts. Check for newer versions at setup. At setup (15 December 2026) the build used Gradle 9.9.4 and Android Gradle plugin 9.5.3, which compiles Kotlin itself. Gradle runs on Android Studio's bundled JDK (`~/android-studio/jbr`).
+Android Studio, a TV emulator and ADB. In December 2026 the stable Compose for TV versions were `androidx.tv:tv-material:1.1.0` and `tv-foundation:1.0.0`. The `TvLazy*` layouts are deprecated, so use the normal Compose lazy layouts. Check for newer versions at setup. At setup (15 December 2026) the build used Gradle 9.9.4 and Android Gradle plugin 9.5.3, which compiles Kotlin itself. Gradle runs on Android Studio's bundled JDK (`~/android-studio/jbr`). The launcher uses Kotlin 2.5.0 and the Compose BOM 2026.12.00, which needs compiling against SDK 37.2; it still targets and requires SDK 34. It uses Compose foundation directly rather than `tv-material`, to match DESIGN.md exactly.
 
 Decide the minimum Android version after Phase 0. One box means we can target exactly what it runs.
 

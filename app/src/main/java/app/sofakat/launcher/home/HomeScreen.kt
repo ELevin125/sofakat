@@ -1,0 +1,228 @@
+package app.sofakat.launcher.home
+
+import android.text.format.DateFormat
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import app.sofakat.launcher.R
+import app.sofakat.launcher.apps.DockApp
+import app.sofakat.launcher.apps.InstalledApp
+import app.sofakat.launcher.theme.Label
+import app.sofakat.launcher.theme.LocalPalette
+import app.sofakat.launcher.theme.color
+import kotlinx.coroutines.delay
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+/*
+ * Sizes: DESIGN.md gives px on a 1920 x 1080 screen; the box lays out 960 x 540 dp,
+ * so every number here is the DESIGN.md value divided by 2.
+ */
+
+/** What the home screen can ask its host to do. The host is the activity now, the music overlay in Phase 4. */
+interface HomeActions {
+    fun launch(packageName: String)
+    fun openAllApps()
+    fun closeAllApps()
+    fun openSettings()
+    fun openNetworkSettings()
+}
+
+/** Where focus should go: a dock app's package or [ALL_APPS]. A new [key] applies it again. */
+data class FocusTarget(val target: String, val key: Int)
+
+const val ALL_APPS = "sofakat:all-apps"
+
+/** The whole home screen. Knows nothing about activities or windows, so the overlay can reuse it. */
+@Composable
+fun HomeScreen(
+    wallpaper: ImageBitmap?,
+    dockApps: List<DockApp>,
+    allApps: List<InstalledApp>,
+    allAppsOpen: Boolean,
+    focus: FocusTarget,
+    actions: HomeActions,
+) {
+    val palette = LocalPalette.current
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (wallpaper != null) {
+            Image(wallpaper, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+
+        if (allAppsOpen) {
+            Box(Modifier.fillMaxSize().background(palette.surfaceContainer.color.copy(alpha = 0.62f)))
+            AllAppsSheet(
+                apps = allApps,
+                onLaunch = actions::launch,
+                onClose = actions::closeAllApps,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 48.dp, end = 48.dp, bottom = 27.dp),
+            )
+        } else {
+            // Weather and now playing (Phase 3) will sit on the right; their space stays empty until then.
+            ClockAndDate(refreshKey = focus.key, modifier = Modifier.padding(start = 48.dp, top = 34.dp))
+            Dock(
+                apps = dockApps,
+                focus = focus,
+                actions = actions,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 27.dp),
+            )
+        }
+
+        StatusPill(
+            onClick = actions::openNetworkSettings,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 34.dp, end = 48.dp),
+        )
+    }
+}
+
+/** The current time, updated on the minute. A new [refreshKey] re-reads it, e.g. after the box wakes up. */
+@Composable
+private fun rememberNow(refreshKey: Any): LocalDateTime {
+    val now by produceState(LocalDateTime.now(), refreshKey) {
+        while (true) {
+            val current = LocalDateTime.now()
+            value = current
+            val nextMinute = current.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1)
+            delay(Duration.between(current, nextMinute).toMillis() + 50)
+        }
+    }
+    return now
+}
+
+@Composable
+private fun ClockAndDate(refreshKey: Any, modifier: Modifier) {
+    val palette = LocalPalette.current
+    val now = rememberNow(refreshKey)
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val hour = if (is24Hour) "%02d".format(now.hour) else ((now.hour + 11) % 12 + 1).toString()
+
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        Label(
+            text = "$hour\n%02d".format(now.minute),
+            size = 124.sp,
+            modifier = Modifier.trimVertical(0.21f),
+            color = palette.onPrimaryContainer.color,
+            weight = 800,
+            style = TextStyle(
+                lineHeight = 0.82.em,
+                letterSpacing = (-0.04).em,
+                fontFeatureSettings = "tnum", // equal-width digits, so the clock doesn't jiggle
+                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+            ),
+        )
+        DayPill(now.toLocalDate())
+    }
+}
+
+/**
+ * With line height below 1, Compose leaves about 0.21 em more room above the first line and
+ * below the last than the browser mockup does. This trims it so the clock sits where the
+ * screenshots put it. [em] is a fraction of the text's font size (124 sp here).
+ */
+private fun Modifier.trimVertical(em: Float) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val trim = (124.sp.toPx() * em).toInt()
+    layout(placeable.width, placeable.height - 2 * trim) { placeable.place(0, -trim) }
+}
+
+/** The default date style: the day's number in a circle, then the day's name. */
+@Composable
+private fun DayPill(day: LocalDate) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier
+            .height(30.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(palette.surfaceContainer.color)
+            .padding(start = 4.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Box(
+            Modifier.size(23.dp).clip(CircleShape).background(palette.primary.color),
+            contentAlignment = Alignment.Center,
+        ) {
+            Label(day.dayOfMonth.toString(), 12.sp, palette.onPrimary.color, weight = 700)
+        }
+        val name = day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault())
+        Label(name, 14.sp, palette.onSurface.color, weight = 500)
+    }
+}
+
+/** Wi-Fi and Bluetooth. Focusable as one item; selecting it opens network settings (DECISIONS.md). */
+@Composable
+private fun StatusPill(onClick: () -> Unit, modifier: Modifier) {
+    val palette = LocalPalette.current
+    var focused by remember { mutableStateOf(false) }
+    val background by animateColorAsState(
+        if (focused) palette.primary.color else palette.surfaceContainer.color, tween(220), label = "status bg",
+    )
+    val content by animateColorAsState(
+        if (focused) palette.onPrimary.color else palette.onSurface.color, tween(220), label = "status fg",
+    )
+    Row(
+        modifier
+            .height(30.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(background)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .padding(horizontal = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
+    ) {
+        TintedIcon(R.drawable.ic_wifi, 16.dp, content)
+        TintedIcon(R.drawable.ic_bluetooth, 15.dp, content)
+    }
+}
+
+/** One of our vector icons in a given colour. */
+@Composable
+fun TintedIcon(@DrawableRes res: Int, size: Dp, color: Color, modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(res),
+        contentDescription = null,
+        modifier = modifier.size(size),
+        colorFilter = ColorFilter.tint(color),
+    )
+}
