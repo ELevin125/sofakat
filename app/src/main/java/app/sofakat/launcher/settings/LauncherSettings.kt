@@ -35,6 +35,7 @@ object LauncherSettings {
             weather = p.getBoolean("weather", defaults.weather),
             nowPlaying = p.getBoolean("nowPlaying", defaults.nowPlaying),
             date = dateStyleOf(p.getString("date", null)),
+            dock = DockOrder.load(p.getString("dock", null)),
         )
     }
 
@@ -46,6 +47,7 @@ object LauncherSettings {
             .putBoolean("weather", c.weather)
             .putBoolean("nowPlaying", c.nowPlaying)
             .putString("date", c.date.name)
+            .putString("dock", DockOrder.save(c.dock))
             .apply()
     }
 }

@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.sofakat.launcher.R
+import app.sofakat.launcher.apps.DockApp
+import app.sofakat.launcher.apps.InstalledApp
 import app.sofakat.launcher.home.HomeActions
 import app.sofakat.launcher.home.TintedIcon
 import app.sofakat.launcher.home.Wallpapers
@@ -77,13 +79,13 @@ import kotlinx.coroutines.withContext
 internal val RING_GAP = 4.dp
 
 /** The panel's padding at the sides. */
-private val SIDE = 18.dp
+internal val SIDE = 18.dp
 
 /**
  * Widens a sideways-scrolling row by [SIDE] on both sides, so items scroll right to the panel's
  * rounded edge instead of being cut off in a straight line where the padding starts.
  */
-private fun Modifier.toPanelEdges() = layout { measurable, constraints ->
+internal fun Modifier.toPanelEdges() = layout { measurable, constraints ->
     val extra = (SIDE * 2).roundToPx()
     val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + extra, minWidth = constraints.minWidth + extra))
     layout(placeable.width - extra, placeable.height) { placeable.place(-extra / 2, 0) }
@@ -99,6 +101,8 @@ fun SettingsPanel(
     choices: Choices,
     colourOptions: List<Palette>,
     wallpapers: List<String>,
+    dockApps: List<DockApp>,
+    allApps: List<InstalledApp>,
     actions: HomeActions,
     modifier: Modifier = Modifier,
 ) {
@@ -119,6 +123,8 @@ fun SettingsPanel(
             SettingsPage.MAIN -> "Settings"
             SettingsPage.STYLE -> "Wallpaper & style"
             SettingsPage.PICK_WALLPAPER -> "From this box"
+            SettingsPage.DOCK -> "Dock"
+            SettingsPage.ADD_TO_DOCK -> "Add to the dock"
         }
         Row(
             Modifier.fillMaxWidth().padding(start = RING_GAP),
@@ -132,6 +138,8 @@ fun SettingsPanel(
             SettingsPage.MAIN -> MainPage(choices, nav, actions)
             SettingsPage.STYLE -> StylePage(choices, colourOptions, wallpapers, nav)
             SettingsPage.PICK_WALLPAPER -> PickPage(nav, actions)
+            SettingsPage.DOCK -> DockPage(choices.dock, dockApps, nav)
+            SettingsPage.ADD_TO_DOCK -> AddToDockPage(choices.dock, allApps, nav)
         }
     }
 }
@@ -146,6 +154,8 @@ private fun MainPage(choices: Choices, nav: SettingsNav, actions: HomeActions) {
             Wallpapers.displayName(choices.wallpaper),
             Modifier.focusRequester(first),
         ) { nav.open(SettingsPage.STYLE) }
+        val count = choices.dock.size
+        MenuRow("Dock", if (count == 1) "1 app" else "$count apps") { nav.open(SettingsPage.DOCK) }
         MenuRow("Android settings", "Network, display, apps and more") { actions.openAndroidSettings() }
     }
 }
@@ -195,12 +205,14 @@ private fun StylePage(choices: Choices, colourOptions: List<Palette>, wallpapers
                 onLongClick = if (Choices.isCustom(wallpaper)) ({ removing = wallpaper }) else null,
             ) { update { it.withWallpaper(wallpaper) } }
         }
-        item(key = "add") { AddTile { nav.open(SettingsPage.PICK_WALLPAPER) } }
+        item(key = "add") { AddTile("From this box") { nav.open(SettingsPage.PICK_WALLPAPER) } }
     }
 
     val toRemove = removing
     if (toRemove != null) {
         ConfirmRemove(
+            "Remove this picture?",
+            "The original stays on the box",
             onRemove = {
                 CustomWallpapers.remove(context, toRemove)
                 if (choices.wallpaper == toRemove) update { it.withWallpaper(Choices.BUILT_IN_WALLPAPERS.first()) }
@@ -278,22 +290,28 @@ private fun WallpaperThumb(
 
 /** The last tile in the wallpaper row: opens the pictures on the box. */
 @Composable
-private fun AddTile(onClick: () -> Unit) {
+internal fun AddTile(
+    label: String,
+    width: Dp = 181.dp,
+    height: Dp = 102.dp,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val palette = LocalPalette.current
-    Selectable(radius = 18.dp, onClick = onClick) {
+    Selectable(radius = 18.dp, modifier = modifier, onClick = onClick) {
         Column(
-            Modifier.size(181.dp, 102.dp).background(palette.surfaceContainerHighest.color),
+            Modifier.size(width, height).background(palette.surfaceContainerHighest.color),
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             TintedIcon(R.drawable.ic_add, 26.dp, palette.onSurface.color)
-            Label("From this box", 13.sp, palette.onSurface.color, weight = 600)
+            Label(label, 13.sp, palette.onSurface.color, weight = 600)
         }
     }
 }
 
 @Composable
-private fun ConfirmRemove(onRemove: () -> Unit, onKeep: () -> Unit) {
+internal fun ConfirmRemove(title: String, detail: String, onRemove: () -> Unit, onKeep: () -> Unit) {
     val palette = LocalPalette.current
     val keep = remember { FocusRequester() }
     LaunchedEffect(Unit) { keep.tryFocus() }
@@ -303,8 +321,8 @@ private fun ConfirmRemove(onRemove: () -> Unit, onKeep: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Label("Remove this picture?", 15.sp, palette.onSurface.color, weight = 700)
-            Label("The original stays on the box", 12.5.sp, palette.onSurfaceVariant.color)
+            Label(title, 15.sp, palette.onSurface.color, weight = 700)
+            Label(detail, 12.5.sp, palette.onSurfaceVariant.color)
         }
         PillButton("Remove", onClick = onRemove)
         PillButton("Keep", Modifier.focusRequester(keep), onClick = onKeep)
@@ -351,7 +369,7 @@ private fun DoneButton(onClick: () -> Unit) = PillButton("Done", onClick = onCli
 
 /** A short text button: `secondaryContainer`, turning `primary` when focused. */
 @Composable
-private fun PillButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun PillButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val palette = LocalPalette.current
     var focused by remember { mutableStateOf(false) }
     val background by animateColorAsState(

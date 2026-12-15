@@ -32,7 +32,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.sofakat.launcher.apps.InstalledApp
+import androidx.compose.runtime.collectAsState
+import app.sofakat.launcher.settings.DockOrder
+import app.sofakat.launcher.settings.LauncherSettings
 import app.sofakat.launcher.settings.MenuRow
+import app.sofakat.launcher.settings.SettingsPage
 import app.sofakat.launcher.settings.RING_GAP
 import app.sofakat.launcher.theme.Label
 import app.sofakat.launcher.theme.LocalPalette
@@ -91,6 +95,27 @@ internal fun Modifier.ignoreHeldOk(): Modifier {
     }
 }
 
+/** Pin to dock, Unpin from dock, or, with the dock full, a way to make room. */
+@Composable
+private fun PinRow(app: InstalledApp, menu: AppMenu, actions: HomeActions) {
+    val context = LocalContext.current
+    val dock = LauncherSettings.choices(context).collectAsState().value?.dock ?: DockOrder.DEFAULT
+    when {
+        app.packageName in dock -> MenuRow("Unpin from dock", "It stays here in All apps") {
+            LauncherSettings.update(context) { it.copy(dock = DockOrder.unpin(it.dock, app.packageName)) }
+            menu.close()
+        }
+        DockOrder.isFull(dock) -> MenuRow("Pin to dock", "The dock is full. Opens the dock settings") {
+            menu.close()
+            actions.openSettings(SettingsPage.DOCK)
+        }
+        else -> MenuRow("Pin to dock", "Adds it to the end of the dock") {
+            LauncherSettings.update(context) { it.copy(dock = DockOrder.pin(it.dock, app.packageName)) }
+            menu.close()
+        }
+    }
+}
+
 /** Holding OK on an app in All apps: what you can do with it. */
 @Composable
 fun AppMenuCard(app: InstalledApp, menu: AppMenu, actions: HomeActions) {
@@ -122,6 +147,7 @@ fun AppMenuCard(app: InstalledApp, menu: AppMenu, actions: HomeActions) {
                     menu.close()
                     actions.openAppInfo(app.packageName)
                 }
+                PinRow(app, menu, actions)
                 if (removable) {
                     MenuRow("Uninstall", "Android asks you to confirm") {
                         menu.close()

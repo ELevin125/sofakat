@@ -17,6 +17,8 @@ data class Choices(
     val weather: Boolean = true,
     val nowPlaying: Boolean = true,
     val date: DateStyle = DateStyle.DAY,
+    /** The dock's apps by package name, in order. */
+    val dock: List<String> = DockOrder.DEFAULT,
 ) {
     /** A new wallpaper brings its own colours, so the colour goes back to its default. */
     fun withWallpaper(name: String) = if (name == wallpaper) this else copy(wallpaper = name, colour = null)

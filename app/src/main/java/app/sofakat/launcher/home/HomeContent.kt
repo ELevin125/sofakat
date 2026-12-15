@@ -45,11 +45,11 @@ fun HomeContent(refreshKey: Int, allAppsOpen: Boolean, appMenu: AppMenu, setting
     LaunchedEffect(choices.wallpaper) {
         wallpaper = withContext(Dispatchers.IO) { HomeLook.wallpaper(context, choices.wallpaper) }
     }
-    val allApps by produceState(emptyList<InstalledApp>(), refreshKey) {
-        value = withContext(Dispatchers.Default) { Apps.installed(context) }
+    val allApps by produceState(emptyList<InstalledApp>(), refreshKey, choices.dock) {
+        value = withContext(Dispatchers.Default) { Apps.installed(context, choices.dock) }
     }
-    val dockApps by produceState(Apps.dock, refreshKey) {
-        value = withContext(Dispatchers.Default) { Apps.installedDock(context) }
+    val dockApps by produceState(Apps.lastDock, refreshKey, choices.dock) {
+        value = withContext(Dispatchers.Default) { Apps.installedDock(context, choices.dock) }
     }
     val custom by CustomWallpapers.list(context).collectAsState()
     val wallpapers = Choices.BUILT_IN_WALLPAPERS + custom.orEmpty()

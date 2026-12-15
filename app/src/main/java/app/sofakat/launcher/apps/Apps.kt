@@ -11,6 +11,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.sofakat.launcher.R
+import app.sofakat.launcher.settings.DockOrder
+import app.sofakat.launcher.settings.LauncherSettings
 
 /** How an app's icon is drawn in its circle. DESIGN.md "Icons" gives the order to try. */
 sealed interface AppIcon {
@@ -28,13 +30,11 @@ data class InstalledApp(val packageName: String, val label: String, val icon: Ap
 data class DockApp(val packageName: String, val label: String, val icon: AppIcon)
 
 object Apps {
-    /** docs/DECISIONS.md: the dock apps, in order. Missing ones are skipped. */
-    val dock = listOf(
-        DockApp("com.google.android.youtube.tv", "YouTube", AppIcon.Ours(R.drawable.ic_app_youtube)),
-        DockApp("com.google.android.youtube.tvmusic", "YouTube Music", AppIcon.Ours(R.drawable.ic_app_youtube_music)),
-        DockApp("com.crunchyroll.crunchyroid", "Crunchyroll", AppIcon.Ours(R.drawable.ic_app_crunchyroll)),
-        DockApp("com.amazon.amazonvideo.livingroom", "Prime Video", AppIcon.Ours(R.drawable.ic_app_prime_video)),
-    )
+    /** The dock as last loaded, shown straight away next time while it's loaded again. */
+    @Volatile var lastDock: List<DockApp> = emptyList()
+        private set
+
+    private fun savedDock(context: Context) = LauncherSettings.choices(context).value?.dock ?: DockOrder.DEFAULT
 
     /** DESIGN.md: focus starts on the last dock app used, or YouTube Music the first time. */
     private const val FIRST_FOCUS = "com.google.android.youtube.tvmusic"
@@ -45,7 +45,7 @@ object Apps {
 
     /** Opens an app from the home screen, remembering it if it's in the dock. */
     fun launchFromHome(context: Context, packageName: String): Boolean {
-        if (dock.any { it.packageName == packageName }) {
+        if (packageName in savedDock(context)) {
             context.getSharedPreferences("sofakat", Context.MODE_PRIVATE).edit().putString(KEY_LAST_APP, packageName).apply()
         }
         return launch(context, packageName)
@@ -68,21 +68,21 @@ object Apps {
         "com.android.tv.settings" to R.drawable.ic_settings,
     )
 
-    /** The dock apps that are installed, with their icons. Slow-ish, call off the main thread. */
-    fun installedDock(context: Context): List<DockApp> {
+    /** The [dock] apps that are installed, with their names and icons. Slow-ish, call off the main thread. */
+    fun installedDock(context: Context, dock: List<String>): List<DockApp> {
         val pm = context.packageManager
-        return dock.mapNotNull { app ->
-            val intent = pm.getLeanbackLaunchIntentForPackage(app.packageName) ?: return@mapNotNull null
+        return dock.mapNotNull { pkg ->
+            val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: return@mapNotNull null
+            val label = try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
             val drawable = try { pm.getActivityIcon(intent) } catch (e: Exception) { null }
-            app.copy(icon = iconFor(app.packageName, app.label, drawable))
-        }
+            DockApp(pkg, label, iconFor(pkg, label, drawable))
+        }.also { lastDock = it }
     }
 
     /** Every app with a TV launch entry: dock apps first in dock order, then A to Z. Slow-ish, call off the main thread. */
-    fun installed(context: Context): List<InstalledApp> {
+    fun installed(context: Context, dockOrder: List<String>): List<InstalledApp> {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-        val dockOrder = dock.map { it.packageName }
         return pm.queryIntentActivities(intent, 0)
             .distinctBy { it.activityInfo.packageName }
             .filter { it.activityInfo.packageName != context.packageName }

@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-enum class SettingsPage { MAIN, STYLE, PICK_WALLPAPER }
+enum class SettingsPage { MAIN, STYLE, PICK_WALLPAPER, DOCK, ADD_TO_DOCK }
 
 /**
  * Which settings page is open, if any. Held by the host (the activity or the overlay) because
@@ -34,6 +34,8 @@ class SettingsNav {
             SettingsPage.MAIN -> null
             SettingsPage.STYLE -> SettingsPage.MAIN
             SettingsPage.PICK_WALLPAPER -> SettingsPage.STYLE
+            SettingsPage.DOCK -> SettingsPage.MAIN
+            SettingsPage.ADD_TO_DOCK -> SettingsPage.DOCK
         }
         return true
     }

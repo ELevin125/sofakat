@@ -57,6 +57,7 @@ import app.sofakat.launcher.media.Playback
 import app.sofakat.launcher.settings.Choices
 import app.sofakat.launcher.settings.DateStyle
 import app.sofakat.launcher.settings.SettingsNav
+import app.sofakat.launcher.settings.SettingsPage
 import app.sofakat.launcher.settings.SettingsPanel
 import app.sofakat.launcher.theme.Palette
 import app.sofakat.launcher.weather.Weather
@@ -80,8 +81,8 @@ interface HomeActions {
     fun launch(packageName: String)
     fun openAllApps()
     fun closeAllApps()
-    /** Opens our settings panel. */
-    fun openSettings()
+    /** Opens our settings panel, at [page]. Closes All apps, since settings take the dock's place. */
+    fun openSettings(page: SettingsPage = SettingsPage.MAIN)
     fun openAndroidSettings()
     /** Asks for the pictures on the box, for custom wallpapers. */
     fun requestPhotoAccess()
@@ -185,6 +186,8 @@ fun HomeScreen(
                     choices = choices,
                     colourOptions = colourOptions,
                     wallpapers = wallpapers,
+                    dockApps = dockApps,
+                    allApps = allApps,
                     actions = actions,
                     modifier = Modifier.align(Alignment.BottomStart).padding(start = 240.dp, bottom = 27.dp),
                 )

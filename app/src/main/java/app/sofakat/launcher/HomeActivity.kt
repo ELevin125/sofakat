@@ -20,6 +20,7 @@ import app.sofakat.launcher.home.HomeActions
 import app.sofakat.launcher.home.HomeContent
 import app.sofakat.launcher.home.SETTINGS
 import app.sofakat.launcher.settings.SettingsNav
+import app.sofakat.launcher.settings.SettingsPage
 import app.sofakat.launcher.media.MediaSessions
 import app.sofakat.launcher.weather.WeatherReports
 
@@ -106,8 +107,10 @@ class HomeActivity : ComponentActivity(), HomeActions {
         focusTarget = FocusTarget(ALL_APPS, focusTarget.key + 1)
     }
 
-    override fun openSettings() {
-        settings.open()
+    override fun openSettings(page: SettingsPage) {
+        allAppsOpen = false
+        appMenu.close()
+        settings.open(page)
         // When the panel closes and the dock comes back, focus lands on its Settings button.
         focusTarget = FocusTarget(SETTINGS, focusTarget.key + 1)
     }

@@ -10,6 +10,7 @@
 | Match the mockup's look | Approved on the first version. |
 | Big stacked clock stays | Better than empty space. |
 | Dock: YouTube, YouTube Music, Crunchyroll, Prime Video, then All apps and settings | These are the apps in use. Wide pills keep a short dock from looking empty. They're the defaults: the apps and their order can be changed in settings. |
+| The dock holds at most 7 apps | With more, the dock wouldn't fit across the screen once a focused pill opens to show its name. |
 | Day indicator under the clock by default | Emil's pick. Week strip and month grid are options in settings. They go under the clock because a month grid in the top-right would be too small to read. |
 | Public holidays are dots on the week and month options | Built in, so there's no account to link. |
 | Solid cards, no blur | Performance. |
