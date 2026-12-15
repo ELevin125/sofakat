@@ -20,12 +20,12 @@ object BackgroundPlay {
         playback != null && playback.playing && playback.packageName in keepPlaying
 
     /**
-     * The app the user sees as playing. YouTube Music on TV is a thin wrapper that opens
-     * YouTube, so its music plays under YouTube's name (PLAN.md). If YouTube Music was the
-     * last app opened from home, that's what is playing.
+     * Whether opening [tapped] would only bring back the app that's playing. YouTube Music on TV
+     * is a thin wrapper that opens YouTube, so its music plays inside YouTube (PLAN.md), and
+     * opening YouTube Music again would reload it. Either one just goes back to what's playing.
      */
-    fun playingApp(sessionPackage: String, lastOpened: String?): String =
-        if (sessionPackage == YOUTUBE && lastOpened == YOUTUBE_MUSIC) YOUTUBE_MUSIC else sessionPackage
+    fun isPlayingApp(tapped: String, sessionPackage: String): Boolean =
+        tapped == sessionPackage || (sessionPackage == YOUTUBE && tapped == YOUTUBE_MUSIC)
 
     /**
      * Players that get a Stop button as well, for a video left playing behind the overlay.

@@ -79,8 +79,16 @@ object MediaSessions {
         c.transportControls.seekTo(lastSeekTarget)
     }
 
-    /** YouTube offers no stop action, so this pauses. */
-    fun pause() = controller?.transportControls?.pause()
+    /** The app the user stopped from our card. Its card stays hidden until it plays again. */
+    private val stopLatch = StopLatch()
+
+    /** YouTube offers no real stop, so this pauses and hides the card. */
+    fun stop() {
+        val c = controller ?: return
+        stopLatch.stop(c.packageName)
+        c.transportControls.pause()
+        publish()
+    }
 
     fun next() = controller?.transportControls?.skipToNext()
 
@@ -103,6 +111,7 @@ object MediaSessions {
         val c = controller ?: return run { _playback.value = null }
         val state = c.playbackState
         val metadata = c.metadata
+        val playing = state?.state == PlaybackState.STATE_PLAYING
         val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
             ?: metadata?.description?.title?.toString().orEmpty()
         _playback.value = Playback(
@@ -111,11 +120,12 @@ object MediaSessions {
             artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
                 ?: metadata?.description?.subtitle?.toString().orEmpty(),
             art = art,
-            playing = state?.state == PlaybackState.STATE_PLAYING,
+            playing = playing,
             positionMs = state?.position ?: 0L,
             reportedAtMs = state?.lastPositionUpdateTime ?: 0L,
             speed = state?.playbackSpeed ?: 1f,
             durationMs = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L,
+            stopped = stopLatch.isStopped(c.packageName, playing),
         )
     }
 

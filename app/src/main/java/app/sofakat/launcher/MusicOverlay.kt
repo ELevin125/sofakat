@@ -138,7 +138,7 @@ class MusicOverlay(private val context: Context) : HomeActions {
     override fun launch(packageName: String) {
         // The app that's playing is already underneath us. Opening it again would restart it.
         val playing = MediaSessions.playback.value?.packageName
-        if (playing != null && packageName == BackgroundPlay.playingApp(playing, Apps.lastOpened(context))) {
+        if (playing != null && BackgroundPlay.isPlayingApp(packageName, playing)) {
             hide("back to $packageName")
             return
         }
@@ -171,7 +171,8 @@ class MusicOverlay(private val context: Context) : HomeActions {
     override fun seekBy(deltaMs: Long) = MediaSessions.seekBy(deltaMs)
 
     override fun stopPlayback() {
-        MediaSessions.pause()
+        // The card goes at once; the swap to the home activity underneath happens unseen.
+        MediaSessions.stop()
         openThenClose({ it == context.packageName }) {
             Apps.start(context, Intent(context, HomeActivity::class.java))
         }

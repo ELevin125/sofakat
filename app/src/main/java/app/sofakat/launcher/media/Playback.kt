@@ -14,6 +14,8 @@ data class Playback(
     val reportedAtMs: Long,
     val speed: Float,
     val durationMs: Long,
+    /** Stopped from our card: hide it now, without the skip hold. */
+    val stopped: Boolean = false,
 ) {
     fun positionAt(nowMs: Long) = estimatePosition(positionMs, reportedAtMs, nowMs, speed, playing, durationMs)
 }
@@ -45,6 +47,32 @@ fun seekTarget(positionMs: Long, deltaMs: Long, durationMs: Long): Long {
 }
 
 /**
+ * Keeps the card hidden after Stop until the app plays again. The player can still report
+ * "playing" for a moment after the pause is sent, so only playing after a pause counts as
+ * playing again. Keyed by app, as one app can swap media sessions mid-stop.
+ */
+class StopLatch {
+    private var stoppedApp: String? = null
+    private var pauseSeen = false
+
+    fun stop(packageName: String) {
+        stoppedApp = packageName
+        pauseSeen = false
+    }
+
+    fun isStopped(packageName: String, playing: Boolean): Boolean {
+        if (packageName != stoppedApp) return false
+        if (!playing) {
+            pauseSeen = true
+            return true
+        }
+        if (!pauseSeen) return true // the pause hasn't landed yet
+        stoppedApp = null // played again
+        return false
+    }
+}
+
+/**
  * PLAN.md "Skips blink": on a skip, YouTube drops its session for about 0.6 s and reports
  * a blank title. Keep showing the last song through that, so the card doesn't flash empty.
  */
@@ -56,6 +84,7 @@ object SkipBlink {
     data class Shown(val playback: Playback, val quietSinceMs: Long? = null)
 
     fun next(shown: Shown?, latest: Playback?, nowMs: Long): Shown? {
+        if (latest != null && latest.stopped) return null
         if (latest != null && latest.title.isNotBlank()) return Shown(latest)
         if (shown == null) return null
         val quietSince = shown.quietSinceMs ?: nowMs

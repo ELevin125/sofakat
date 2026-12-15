@@ -1,6 +1,5 @@
 package app.sofakat.launcher.media
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,12 +25,15 @@ class BackgroundPlayTest {
     private val youTube = "com.google.android.youtube.tv"
     private val music = "com.google.android.youtube.tvmusic"
 
-    @Test fun youTubeMusicPlaysUnderYouTubesName() = assertEquals(music, BackgroundPlay.playingApp(youTube, lastOpened = music))
+    @Test fun youTubeMusicGoesBackToWhatYouTubePlays() = assertTrue(BackgroundPlay.isPlayingApp(music, youTube))
 
-    @Test fun youTubeOpenedIsYouTube() = assertEquals(youTube, BackgroundPlay.playingApp(youTube, lastOpened = youTube))
+    @Test fun youTubeGoesBackToWhatYouTubePlays() = assertTrue(BackgroundPlay.isPlayingApp(youTube, youTube))
 
-    @Test fun otherAppsAreThemselves() =
-        assertEquals("com.spotify.tv.android", BackgroundPlay.playingApp("com.spotify.tv.android", lastOpened = music))
+    @Test fun spotifyGoesBackToSpotify() = assertTrue(BackgroundPlay.isPlayingApp("com.spotify.tv.android", "com.spotify.tv.android"))
+
+    @Test fun youTubeMusicOpensFreshOverSpotify() = assertFalse(BackgroundPlay.isPlayingApp(music, "com.spotify.tv.android"))
+
+    @Test fun otherAppsOpenFresh() = assertFalse(BackgroundPlay.isPlayingApp("com.crunchyroll.crunchyroid", youTube))
 
     @Test fun youTubeGetsStop() = assertTrue(BackgroundPlay.hasStop(youTube))
 

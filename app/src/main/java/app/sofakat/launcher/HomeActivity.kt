@@ -92,6 +92,6 @@ class HomeActivity : ComponentActivity(), HomeActions {
     override fun seekBy(deltaMs: Long) = MediaSessions.seekBy(deltaMs)
 
     override fun stopPlayback() {
-        MediaSessions.pause()
+        MediaSessions.stop()
     }
 }

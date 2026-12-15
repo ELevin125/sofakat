@@ -63,5 +63,30 @@ class PlaybackTest {
 
     @Test fun seekWithUnknownDuration() = assertEquals(1_010_000L, seekTarget(1_000_000, 10_000, 0))
 
+    @Test fun stopHidesAtOnce() {
+        val shown = SkipBlink.next(null, song("One"), nowMs = 1_000)
+        assertNull(SkipBlink.next(shown, song("One").copy(playing = false, stopped = true), nowMs = 1_100))
+    }
+
+    private val yt = "com.google.android.youtube.tv"
+
+    @Test fun stoppedWhileThePauseLands() {
+        val latch = StopLatch().apply { stop(yt) }
+        assert(latch.isStopped(yt, playing = true))
+        assert(latch.isStopped(yt, playing = false))
+    }
+
+    @Test fun playingAfterThePauseShowsAgain() {
+        val latch = StopLatch().apply { stop(yt) }
+        latch.isStopped(yt, playing = false)
+        assert(!latch.isStopped(yt, playing = true))
+        assert(!latch.isStopped(yt, playing = false))
+    }
+
+    @Test fun otherAppsAreNotStopped() {
+        val latch = StopLatch().apply { stop(yt) }
+        assert(!latch.isStopped("com.spotify.tv.android", playing = true))
+    }
+
     @Test fun nothingPlayingShowsNothing() = assertNull(SkipBlink.next(null, null, nowMs = 1_000))
 }

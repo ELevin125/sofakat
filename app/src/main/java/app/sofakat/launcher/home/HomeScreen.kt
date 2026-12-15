@@ -2,7 +2,12 @@ package app.sofakat.launcher.home
 
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -109,13 +114,17 @@ fun HomeScreen(
         } else {
             // Weather and now playing (Phase 3) will sit on the right; their space stays empty until then.
             ClockAndDate(refreshKey = focus.key, modifier = Modifier.padding(start = 48.dp, top = 34.dp))
-            // Nothing playing leaves the space empty (DESIGN.md).
-            if (shownPlayback != null) {
-                NowPlayingCard(
-                    playback = shownPlayback,
-                    actions = actions,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 300.dp, end = 48.dp),
-                )
+            // Nothing playing leaves the space empty (DESIGN.md). The card fades in and out;
+            // while it fades out it keeps showing the last song.
+            var lastShown by remember { mutableStateOf(shownPlayback) }
+            if (shownPlayback != null) lastShown = shownPlayback
+            AnimatedVisibility(
+                visible = shownPlayback != null,
+                enter = fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.94f),
+                exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.94f),
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 300.dp, end = 48.dp),
+            ) {
+                lastShown?.let { NowPlayingCard(playback = it, actions = actions) }
             }
             Dock(
                 apps = dockApps,

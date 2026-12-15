@@ -39,22 +39,17 @@ object Apps {
     /** DESIGN.md: focus starts on the last dock app used, or YouTube Music the first time. */
     private const val FIRST_FOCUS = "com.google.android.youtube.tvmusic"
     private const val KEY_LAST_APP = "lastDockApp"
-    private const val KEY_LAST_OPENED = "lastOpened"
 
     fun lastDockApp(context: Context): String =
         context.getSharedPreferences("sofakat", Context.MODE_PRIVATE).getString(KEY_LAST_APP, null) ?: FIRST_FOCUS
 
     /** Opens an app from the home screen, remembering it if it's in the dock. */
     fun launchFromHome(context: Context, packageName: String): Boolean {
-        val edit = context.getSharedPreferences("sofakat", Context.MODE_PRIVATE).edit()
-        if (dock.any { it.packageName == packageName }) edit.putString(KEY_LAST_APP, packageName)
-        edit.putString(KEY_LAST_OPENED, packageName).apply()
+        if (dock.any { it.packageName == packageName }) {
+            context.getSharedPreferences("sofakat", Context.MODE_PRIVATE).edit().putString(KEY_LAST_APP, packageName).apply()
+        }
         return launch(context, packageName)
     }
-
-    /** The last app opened from the home screen, dock or not. */
-    fun lastOpened(context: Context): String? =
-        context.getSharedPreferences("sofakat", Context.MODE_PRIVATE).getString(KEY_LAST_OPENED, null)
 
     private val ourIcons = mapOf(
         "com.google.android.youtube.tv" to R.drawable.ic_app_youtube,
